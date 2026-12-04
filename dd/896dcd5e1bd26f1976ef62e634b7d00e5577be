@@ -1,0 +1,64 @@
+src/lib/db/pg/pg-migrations/022_evidence_files.sql
+  s_7d3bb5d57ee3aa::t_9db0fed3e24246 1-44
+src/lib/admin/panel-acl.mjs
+  s_7d3bb5d57ee3aa::t_43b31dd3651421 241-244
+src/lib/db/pg/pg-log-writer.mjs
+  s_7d3bb5d57ee3aa::t_4b0d3e196f5b24 1745
+src/lib/admin/panel-routes.mjs
+  s_7d3bb5d57ee3aa::t_634751e89bcb07 4025-4028,4083-4086
+  s_7d3bb5d57ee3aa::t_34806ba4aec947 4018-4024,4029-4082,4087-4093
+src/lib/db/migrations/081_evidence_files.sql
+  s_7d3bb5d57ee3aa::t_9db0fed3e24246 1-43
+src/server.mjs
+  s_7d3bb5d57ee3aa::t_64abe38c5bfabd 149,616,828-841,2467
+scripts/seed-mock-sqlite.mjs
+  s_7d3bb5d57ee3aa::t_f540c1e98a92f6 1264-1310
+scripts/migrate-sqlite-to-pg.mjs
+  s_7d3bb5d57ee3aa::t_9db0fed3e24246 58
+src/lib/stats/credential-lifecycle-tracker.mjs
+  s_7d3bb5d57ee3aa::t_6befbf2c5d2dff 391,410-411,683-696,700-703,1356
+test/unit/evidence-store.test.mjs
+  s_7d3bb5d57ee3aa::t_ca2196a9104588 98-103,240-241,268-271
+  s_7d3bb5d57ee3aa::t_ad5dee31b6296c 1-92,97,109-138,143,149-239,272-278,283,290-295,300-360
+  s_7d3bb5d57ee3aa::t_634751e89bcb07 93-96,139-142,144-148,296-299
+  s_7d3bb5d57ee3aa::t_48936a6f59b771 104-108,242-267,279-282,284-289
+src/lib/db/repos/evidence-files-repo.mjs
+  s_7d3bb5d57ee3aa::t_91725158bd286b 245-249,256-257
+  s_7d3bb5d57ee3aa::t_892c585ece2174 122-139
+  s_7d3bb5d57ee3aa::t_3bfaa576c677ff 1-121,140-244,250-255,258-259,267-298
+  s_7d3bb5d57ee3aa::t_634751e89bcb07 260-266
+src/lib/admin/request-log.mjs
+  s_7d3bb5d57ee3aa::t_43b31dd3651421 723-726
+  s_7d3bb5d57ee3aa::t_d0fe717905cc5f 505
+  s_7d3bb5d57ee3aa::t_5de437e07c00f2 727-731,1029-1031,1476-1481,2132,2166,2170-2174
+  s_7d3bb5d57ee3aa::t_efae115d043b96 673,695
+  s_7d3bb5d57ee3aa::t_7c8e9b23400169 2175
+src/lib/admin/evidence-store.mjs
+  s_7d3bb5d57ee3aa::t_892c585ece2174 67,159-178,208-213,344-354,378,414-416,418-430,457-460,509,516-519
+  s_7d3bb5d57ee3aa::t_c78520d3b8b82a 299-302
+  s_7d3bb5d57ee3aa::t_3f84421281ded5 1-66,69-127,130-158,179-207,214-250,260-274,276-277,288-298,303-343,355-377,379-413,417,431-443,445-456,461-465,472-508,510-515,520-527
+  s_7d3bb5d57ee3aa::t_634751e89bcb07 278-287,444,466-471
+  s_7d3bb5d57ee3aa::t_ee56759b9c317c 68,128-129,251-259,275
+src/lib/protocol/handle-protocol.mjs
+  s_7d3bb5d57ee3aa::t_efae115d043b96 1553
+src/lib/db/repos/refusal-evidence-logs-repo.mjs
+  s_7d3bb5d57ee3aa::t_f540c1e98a92f6 407-408,410
+  s_7d3bb5d57ee3aa::t_ff1968429909ef 258-274,276-278,289,293-294,299,315-320,328,348-352,360-361,363,367-372,399,402,409,411-414,420,423,436,444,449
+  s_7d3bb5d57ee3aa::t_e3c3e557675cd0 13-20,130-172,185-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.63-ep",
+  "base_commit_sha": "dd896dcd5e1bd26f1976ef62e634b7d00e5577be",
+  "prompts": {},
+  "sessions": {
+    "s_7d3bb5d57ee3aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8916174b-46f7-4aae-90df-e643c3528c44",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
