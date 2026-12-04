@@ -1,0 +1,49 @@
+src/lib/admin/panel-api.mjs
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 31,1651-1654,2727-2729
+src/lib/vm/vm-registry.mjs
+  s_3dd843c4f21a05::t_a6e658b0bb3bdf 315-319
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 105-116,188,304-314,320-325
+  s_3dd843c4f21a05::t_f32349668d9d53 326-327
+src/lib/oauth/active-usage-query.mjs
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 10,45
+src/lib/oauth/official-cc-bootstrap.mjs
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 32-33,1190,1195-1196,1201-1202,1435-1440
+src/lib/oauth/oauth-credentials.mjs
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 1100
+src/lib/oauth/usage-probe.mjs
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 6,22,24-25,27,30-32
+web/src/lib/vm-status.ts
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 778-780,787,793,795,812,816-818,820
+  s_3dd843c4f21a05::t_a6e658b0bb3bdf 813-815
+src/lib/oauth/crs-usage-probe.mjs
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 8,403,408-409,471-474
+src/lib/oauth/oauth-identity.mjs
+  s_3dd843c4f21a05::t_a6e658b0bb3bdf 132-134
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 129-131,135-144
+test/unit/subscription-plan.test.mjs
+  s_3dd843c4f21a05::t_a6e658b0bb3bdf 7-12,167-177,194-203,228-240,247-255
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 13-15,151-166,178-193,204-227,241-246,256-266
+src/lib/oauth/import-commit.mjs
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 16,151
+web/src/types/panel-vm.ts
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 473-477
+web/src/lib/vm-status.test.ts
+  s_3dd843c4f21a05::t_0ba41b0f5ba2c9 350-356,369-371
+  s_3dd843c4f21a05::t_a6e658b0bb3bdf 357-368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.63-ep",
+  "base_commit_sha": "dd6c406bbaa295bb78e70970b2abd9c151d77db7",
+  "prompts": {},
+  "sessions": {
+    "s_3dd843c4f21a05": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23502-cbfd-7082-9bf5-fbb9ef8ec039",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zhengyuyu <zhengyuyu@lixiang.com>"
+    }
+  }
+}
