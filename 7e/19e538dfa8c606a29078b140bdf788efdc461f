@@ -1,0 +1,61 @@
+src/lib/db/pg/pg-log-writer.mjs
+  s_7d3bb5d57ee3aa::t_4b0d3e196f5b24 1745
+src/lib/db/repos/evidence-files-repo.mjs
+  s_7d3bb5d57ee3aa::t_3bfaa576c677ff 1-228,234-239,242-243,251-282
+  s_7d3bb5d57ee3aa::t_91725158bd286b 229-233,240-241
+  s_7d3bb5d57ee3aa::t_634751e89bcb07 244-250
+src/server.mjs
+  s_7d3bb5d57ee3aa::t_64abe38c5bfabd 149,616,828-841,2467
+src/lib/db/repos/refusal-evidence-logs-repo.mjs
+  s_7d3bb5d57ee3aa::t_ff1968429909ef 258-274,276-278,289,293-294,299,315-320,328,348-352,360-361,363,367-372,399,402,409,411-414,420,423,436,444,449
+  s_7d3bb5d57ee3aa::t_e3c3e557675cd0 13-20,130-172,185-187
+  s_7d3bb5d57ee3aa::t_f540c1e98a92f6 407-408,410
+src/lib/db/pg/pg-migrations/022_evidence_files.sql
+  s_7d3bb5d57ee3aa::t_9db0fed3e24246 1-44
+src/lib/admin/evidence-store.mjs
+  s_7d3bb5d57ee3aa::t_c78520d3b8b82a 297-300
+  s_7d3bb5d57ee3aa::t_3f84421281ded5 1-67,69-127,130-173,181-248,258-272,274-275,286-296,301-425,427-448,455-510
+  s_7d3bb5d57ee3aa::t_ee56759b9c317c 68,128-129,174-180,249-257,273
+  s_7d3bb5d57ee3aa::t_634751e89bcb07 276-285,426,449-454
+scripts/migrate-sqlite-to-pg.mjs
+  s_7d3bb5d57ee3aa::t_9db0fed3e24246 58
+src/lib/db/migrations/081_evidence_files.sql
+  s_7d3bb5d57ee3aa::t_9db0fed3e24246 1-43
+src/lib/admin/panel-acl.mjs
+  s_7d3bb5d57ee3aa::t_43b31dd3651421 241-244
+test/unit/evidence-store.test.mjs
+  s_7d3bb5d57ee3aa::t_ad5dee31b6296c 1-92,97,104-133,138,144-234,241-258,263-323
+  s_7d3bb5d57ee3aa::t_ca2196a9104588 98-103,235-240
+  s_7d3bb5d57ee3aa::t_634751e89bcb07 93-96,134-137,139-143,259-262
+src/lib/protocol/handle-protocol.mjs
+  s_7d3bb5d57ee3aa::t_efae115d043b96 1553
+src/lib/admin/panel-routes.mjs
+  s_7d3bb5d57ee3aa::t_34806ba4aec947 4018-4024,4029-4082,4087-4093
+  s_7d3bb5d57ee3aa::t_634751e89bcb07 4025-4028,4083-4086
+scripts/seed-mock-sqlite.mjs
+  s_7d3bb5d57ee3aa::t_f540c1e98a92f6 1264-1310
+src/lib/admin/request-log.mjs
+  s_7d3bb5d57ee3aa::t_efae115d043b96 673,695
+  s_7d3bb5d57ee3aa::t_5de437e07c00f2 727-731,1029-1031,1476-1481,2132,2166,2170-2174
+  s_7d3bb5d57ee3aa::t_43b31dd3651421 723-726
+  s_7d3bb5d57ee3aa::t_7c8e9b23400169 2175
+  s_7d3bb5d57ee3aa::t_d0fe717905cc5f 505
+src/lib/stats/credential-lifecycle-tracker.mjs
+  s_7d3bb5d57ee3aa::t_6befbf2c5d2dff 391,410-411,683-696,700-703,1356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.63-ep",
+  "base_commit_sha": "7e19e538dfa8c606a29078b140bdf788efdc461f",
+  "prompts": {},
+  "sessions": {
+    "s_7d3bb5d57ee3aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8916174b-46f7-4aae-90df-e643c3528c44",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
