@@ -1,0 +1,1561 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>设备自助解封 · VM2API</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#183834;--sub:#526966;--line:#dce5df;--mint:#e5f4eb;--green:#09614e;--amber:#884111;--paper:#fff;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f4;color:var(--ink);font:15px/1.7 "PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+header{border-bottom:1px solid var(--line);background:#fff}
+nav,main{width:min(1040px,92%);margin:auto}
+nav,.row{display:flex;gap:14px;align-items:center;justify-content:space-between}
+nav{height:66px}
+.brand{display:flex;gap:10px;align-items:center;font:700 18px var(--mono);letter-spacing:-.5px}
+a{color:var(--green);text-decoration:none}
+a:hover{text-decoration:underline}
+main{padding:45px 0 72px}
+h1,h2,h3,p{margin:0}
+h1{font:700 clamp(28px,4vw,38px)/1.35 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:1px;margin-bottom:10px}
+h2{font-size:18px}h3{font-size:15px}
+p,.meta,small{color:var(--sub)}
+.meta,small,nav a{font-size:13px}
+.banner{margin-bottom:30px;gap:24px}
+.quota{flex:0 0 282px;background:var(--ink);color:white;border-radius:14px;padding:16px 21px}
+.quota small{color:#cfdfd9}
+#left{font:600 24px var(--mono)}
+#marks{display:flex;gap:6px;margin:10px 0}
+#marks i{height:5px;flex:1;border-radius:3px;background:#45625f}
+#marks .available{background:#94edbd}
+.workspace{display:grid;grid-template-columns:minmax(260px,34%) minmax(0,1fr);align-items:start;gap:20px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 5px 16px #132d2505}
+.panel-head{padding:15px 20px}
+button{font:inherit;cursor:pointer;background:white;border:1px solid #bdcec6;padding:8px 16px;color:var(--green);border-radius:9px;font-weight:600;transition:background .16s}
+button:hover{background:#eaf5f0}
+:focus-visible{outline:3px solid #178368;outline-offset:2px}
+button:disabled{opacity:.55;cursor:wait}
+button.primary{background:var(--green);color:white;border:0;min-width:118px;padding:11px 22px}
+button.primary:hover{background:#124e40}
+#refusals{margin:0 6% 14px;width:88%;background:var(--mint);border-color:transparent}
+#refusals[aria-pressed=true]{background:var(--green);color:white}
+.cluster{margin-top:18px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cluster>div{padding:13px 15px;background:#f6f8f6}
+.cluster>p{padding:12px 15px;font-size:14px}
+.cluster button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:0;border-top:1px solid var(--line);padding:13px 15px}
+.cluster button[aria-expanded=true]{background:var(--mint)}
+.cluster .tag{font-variant-numeric:tabular-nums;color:var(--green)}
+.evidence{scroll-margin-top:18px;background:#f6faf7;border:1px solid var(--green);padding:16px;border-radius:12px;margin-top:20px}
+.evidence .actions{margin-top:14px;font-size:14px}
+.evidence mark{display:inline-block;margin:8px 0;padding:3px 7px;border-radius:4px}
+#refresh{font-size:13px;padding:5px 13px}
+.device{display:block;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;width:100%;padding:17px 20px;color:var(--ink);font-weight:400}
+.device[aria-pressed=true]{background:#eff8f2;box-shadow:inset 4px 0 var(--green)}
+.device:focus-visible{outline-offset:-4px}
+.device small{display:block;margin-top:6px}
+.tag{font-size:12px;padding:2px 10px;border-radius:20px;background:#eef1ed;color:#49615a;white-space:nowrap}
+.lock{color:var(--amber);background:#fff0df}
+#detail{padding:26px;min-height:285px}
+#detail:focus{outline:0}
+.empty{text-align:center;padding:55px 8px}
+.empty h2{margin-bottom:7px}
+section+section,.block{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.reason{font-size:18px;line-height:1.55;margin:12px 0 5px}
+.steps{margin:12px 0;background:#f6f8f6;padding:12px 16px;border-radius:10px;font-size:14px}
+.steps div+div{margin-top:6px}
+code{font:13px/1.7 var(--mono);color:var(--green)}
+.block{font-size:14px;margin-top:12px;padding-top:12px}
+.block p{margin:3px 0}
+.review{margin-top:18px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.analysis:not(:empty){margin-top:16px;padding:15px 17px;background:#f4f8f6;border-left:3px solid var(--green);border-radius:0 9px 9px 0}
+.analysis h3{margin-bottom:5px}
+.analysis button{margin-top:8px}
+.analysis .block{margin-top:10px;padding-top:9px}
+.analysis strong{color:var(--ink)}
+.analysis .pending::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#118366;margin-right:8px}
+.review small{display:block;margin-top:7px}
+.confirm,.notice{margin-top:22px;background:var(--mint);border-radius:10px;padding:18px}
+.confirm p,.notice p{color:#29574c;margin-bottom:12px}
+.warning{color:var(--amber);background:#fff4e8}
+.warning p{color:var(--amber)}
+#status:not(:empty){margin-bottom:20px}
+.prompt{display:grid;gap:12px}
+.prompt .actions button{font-size:14px;padding:7px 12px}
+.tip,.local{padding:16px;border:1px solid var(--line);border-radius:12px;background:#fbfcfa;margin:8px 0}
+.tip h3{margin:9px 0 4px}.tip a{font-size:14px;text-decoration:underline}.tip{overflow-wrap:anywhere}
+.tip p,.local p{margin:6px 0 12px}
+.quotation,.proposal{white-space:pre-wrap;border-left:3px solid #a5b9ac;padding:9px 12px}
+.proposal{background:var(--mint);border-color:var(--green);color:var(--ink)}
+mark{background:#ffebbe;color:#63340c}
+.copy{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.copy span{flex:1 1 120px}
+textarea{display:block;resize:vertical;border:1px solid #bdcec6;border-radius:8px;padding:10px;width:100%;min-height:118px;margin:10px 0;font:inherit;color:var(--ink);background:#fff}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--green);font-weight:600}
+details[open]>summary{margin-bottom:12px}
+select,input{max-width:100%;font:inherit;border:1px solid #bdcec6;border-radius:8px;padding:8px;background:white;color:var(--ink)}select{display:block;width:100%;margin:6px 0 12px}.confirm input{display:block;width:100%;margin:12px 0}.scope{margin-bottom:12px}.review-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.review-tabs [aria-pressed=true]{background:var(--green);color:white}.manual-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.manual-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.manual-lines{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.manual-lines td{vertical-align:top;border-bottom:1px solid var(--line);padding:6px;white-space:pre-wrap;overflow-wrap:anywhere}.manual-lines td:first-child{width:76px;color:var(--sub)}.manual-lines input{margin-right:5px}.manual-directory{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.manual-directory button{font-size:12px;max-width:100%;text-align:left}.manual-form label{display:block;margin:10px 0}.manual-form select{margin:4px 0}.manual-note{font-size:13px;background:#fff5df;padding:10px;border-radius:8px}.manual-comparison{width:100%;border-collapse:collapse;table-layout:fixed}.manual-comparison th,.manual-comparison td{border:1px solid var(--line);padding:8px;vertical-align:top;font-size:13px;overflow-wrap:anywhere}.review-copy-preview{white-space:pre-wrap}.manual-lines .masked{color:var(--amber)}.manual-lines tr.manual-target{background:#fff0c9;outline:2px solid #a7670f;outline-offset:-2px;scroll-margin-top:28px}.manual-directory small{display:block;font-weight:400;white-space:normal}.review-context{margin:7px 0 12px}.review-copy-preview{background:#f5f8f3;border:1px solid var(--line);border-radius:12px;padding:14px}@media(max-width:720px){.manual-compare{grid-template-columns:1fr}.manual-comparison th,.manual-comparison td{padding:5px;font-size:12px}}footer{margin-top:20px;font-size:13px;color:var(--sub)}
+@media(max-width:720px){
+  main{padding-top:26px}.banner{align-items:stretch;flex-direction:column;gap:18px;margin-bottom:16px}
+  .quota{flex:auto}.workspace{grid-template-columns:1fr;gap:16px}#detail{padding:19px;min-height:0}
+  #devices{max-height:265px;overflow:auto}.device{padding:12px 18px}.empty{padding:26px 0}
+  button.primary{width:100%}.panel-head{padding:12px 18px}.steps{padding:12px}
+}
+.confirm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.confirm p,.confirm h3,.confirm input{flex-basis:100%;margin:0}
+.finding{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.finding strong{color:var(--green)}.finding code{font-size:12px;color:var(--sub)}
+.finding p{margin-top:3px}
+.confirm:empty{display:none}
+#detail{scroll-margin-top:12px}
+.eyebrow,.state,.options{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.eyebrow{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.eyetag{font-weight:600;background:#e2f3ea;padding:2px 10px;color:#11634d;border-radius:6px}
+.diagnosis-title{font-size:clamp(21px,2vw,25px);letter-spacing:-.35px;line-height:1.38;margin:14px 0 9px}
+.diagnostic .summary{color:#344e49}
+.check{margin-top:17px;background:#f3f8f5;border:1px solid #dbeae0;border-radius:12px;padding:16px 18px}
+.check h3{margin-bottom:5px}
+.check .check{padding:14px 0 0;border:0;border-top:1px solid #c9ddd4;border-radius:0}
+.options{gap:8px;margin:13px 0 7px}
+.options button{font-size:14px;padding:7px 13px;transition:none}
+.options button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.answer{border-left:3px solid #238568;padding-left:12px;margin-top:13px}
+.answer p,.check p{color:#334f47}
+.step-finding{margin:12px 0}.step-finding p{margin:9px 0}.step-action{padding:13px 16px;background:#e7f5ec;color:#143e33;border-radius:9px}.step-finding button{margin:2px 6px 4px 0}.review-tabs button[aria-pressed=true]:disabled{opacity:1;cursor:default}.boundary,.caution{font-size:14px;margin-top:10px}.caution{border-left:3px solid #9cc9b9;padding-left:10px}
+.state{gap:5px 14px;border-top:1px solid var(--line);padding-top:15px;margin:18px 0 10px}
+.state small{margin-left:auto}
+.copy button{font-size:14px}
+.line-item{display:flex;gap:9px;margin:6px 0;font-size:14px}
+.line-item strong{flex:none}
+#detail details p+p{margin-top:6px}
+.confirm{margin-top:10px;margin-bottom:12px;padding:14px}
+.behavior{padding:13px 15px;background:#f3f8f5;border-radius:10px;margin-top:13px}
+.behavior button{padding:6px 10px;font-size:13px;margin:8px 6px 0 0}
+.behavior [aria-pressed=true]{background:var(--green);color:white}
+@media(max-width:720px){
+ .check{padding:12px}.options button{font-size:14px;padding:8px 10px}
+ .options{gap:6px}.state small{margin:0}.diagnostic .summary{font-size:14px}
+ .eyebrow{font-size:12px}.line-item{display:block}
+}
+.trajectory-hero{border:1px solid #c8ded3;background:linear-gradient(135deg,#f3faf5,#eaf3f0);border-radius:16px;padding:22px;margin:12px 0 18px}.trajectory-hero h2{font-size:25px;line-height:1.4;margin:8px 0}.trajectory-kicker{font:600 11px var(--mono);letter-spacing:1.7px;color:#52776a}.trajectory-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:18px 0 10px}.trajectory-metric{padding:11px 8px;background:#ffffffb8;border:1px solid #d6e6de;border-radius:10px}.trajectory-metric strong{display:block;font:600 23px var(--mono);color:#174d3d}.trajectory-metric small{line-height:1.4;display:block}.trajectory-layout{display:grid;grid-template-columns:128px minmax(0,1fr);gap:18px}.trajectory-rail{display:block;height:auto;width:auto;margin:0;position:sticky;top:16px;max-height:75vh;overflow:auto;padding-right:3px}.trajectory-rail button{width:100%;display:block;text-align:left;border:0;border-left:2px solid #d5e4dc;border-radius:0;padding:11px 10px;font-size:13px}.trajectory-rail button small{display:block;font-size:11px}.trajectory-rail button[aria-current=step]{background:#e8f5ed;border-color:var(--green);color:var(--green)}.trajectory-frame{min-width:0;border:1px solid var(--line);border-radius:13px;padding:18px}.trajectory-frame h3{font-size:18px}.trajectory-deltas{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.trajectory-deltas span{font-size:11px;border:1px solid #d8e4dd;padding:3px 8px;border-radius:6px;background:#f6f9f5}.trajectory-directory{display:grid;gap:8px;margin:15px 0}.trajectory-directory button{text-align:left;font-size:13px;font-weight:500;min-width:0}.trajectory-directory button[aria-pressed=true]{border-color:var(--green);background:#eff8f2}.trajectory-directory small{display:block;margin-top:5px;font-size:11px}.trajectory-form{margin-top:22px;padding:17px;background:#fafbf8;border:1px solid var(--line);border-radius:12px}.trajectory-note{border-left:3px solid #d2ab63;background:#fff7e7;padding:12px 14px;margin:12px 0;font-size:13px}.trajectory-frame .actions{margin-top:12px}.trajectory-frame table{margin:10px 0}.trajectory-auto section{background:#fbfcfa;padding:16px;border:1px solid var(--line);border-radius:12px}.trajectory-auto h3{margin:7px 0}.trajectory-auto p{margin:6px 0}.trajectory-auto .actions{margin-top:10px}main:has(.trajectory-layout){width:min(1320px,94%)}.workspace:has(.trajectory-layout){grid-template-columns:minmax(210px,24%) minmax(0,1fr)}@media(max-width:850px){.trajectory-layout{grid-template-columns:1fr}.trajectory-rail{position:static;display:flex;gap:6px;overflow:auto;max-height:none;padding:0 0 8px}.trajectory-rail button{flex:0 0 96px;border:1px solid #d5e4dc;border-radius:9px}.trajectory-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.trajectory-hero{padding:16px}.trajectory-frame{padding:13px}.workspace:has(.trajectory-layout){grid-template-columns:1fr}.trajectory-hero h2{font-size:22px}}
+.case-note{margin:12px 0;padding:12px 16px;background:#f0f6fb;border-left:3px solid #457493;border-radius:6px;overflow-wrap:anywhere;color:#203a50}
+.case-note summary{cursor:pointer;font-weight:650;line-height:1.6}
+.case-note a{color:#175879;text-decoration:underline;text-underline-offset:3px}
+.step-finding,.step-finding button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.case-limit{color:#76500c;background:#fff7e1;padding:10px 14px;border-radius:8px}
+.diag4d{margin:14px 0 18px;padding:16px 18px;background:linear-gradient(145deg,#f3faf6,#f8fbf9);border:1px solid #86c5ac;border-radius:13px}
+.diag4d h3{font-size:17px;color:#0e4f3f;margin-bottom:6px}
+.d4-pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.d4-pill{font-size:12px;padding:3px 9px;border-radius:999px;background:#e4f3ec;color:#125946;font-weight:600}
+.d4-pill.warn{background:#fff0dc;color:#884111}
+.d4-cand{margin-top:12px;padding:13px 15px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.d4-cand.high{border-left:4px solid #c25115}
+.d4-cand.medium{border-left:4px solid var(--green)}
+.d4-cand.excluded{border-left:4px solid #96aba3;opacity:.92}
+.d4-feat{display:inline-block;margin:6px 0;padding:3px 8px;border-radius:6px;background:#f4f7f5;font:12px/1.5 var(--mono);color:#20493f}
+.d4-action{margin-top:8px;padding:10px 12px;background:#eef8f2;border-radius:8px;color:#154337;font-size:13.5px}
+.admin-bar{margin-bottom:16px;padding:12px 16px;background:#eef6f2;border:1px solid #9fcbb9;border-radius:11px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.admin-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+.admin-table th,.admin-table td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:middle}
+.admin-table input{width:78px;padding:5px 7px;margin-right:6px}
+</style>
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#183834"/><path d="M7 9l7 14 6-14m0 14 5-11" stroke="#94edbd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>VM2API</div>
+<a id="panel" href="/cc/#/login" target="_blank" rel="noopener noreferrer">返回控制台 ↗</a></nav></header>
+<main>
+<div class="row banner">
+<div><h1>设备自助解封</h1><p>选择一次事件，查看哪一步值得核对。诊断和预览不消耗解封次数。</p></div>
+<div class="quota">
+<div class="row">本月剩余次数 <strong id="left">—</strong></div>
+<div id="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<small id="reset">每月 1 日 00:00 重置 · 新加坡时间</small>
+</div>
+</div>
+<div id="status" role="status"></div>
+<div class="workspace">
+<aside class="panel"><div class="row panel-head"><h2>近期事件</h2><button id="refresh" type="button">刷新</button></div>
+<div class="panel-head"><label for="key-filter">密钥范围</label><select id="key-filter"><option value="">全部授权密钥</option></select><button id="history" type="button">历史分析</button><button id="pending-receipt" type="button" hidden>查询原计划回执</button></div><button id="refusals" type="button" hidden>拒答详情</button><div id="devices"></div></aside>
+<article id="detail" class="panel" tabindex="-1" aria-live="polite"></article>
+</div>
+<footer>仅展示当前账号的记录。每个账号每月解封次数有上限（默认 4 次，管理员可调整），所有设备和密钥共享额度。时间均为新加坡时间。</footer>
+<noscript>请开启 JavaScript 后重新加载页面。</noscript>
+</main>
+<script>
+'use strict'
+const byId = id => document.getElementById(id)
+const detail = byId('detail'), devices = byId('devices'), refresh = byId('refresh')
+const labels = {text:'文本',tool_use:'工具调用',tool_result:'工具结果',image:'图片',document:'文档',
+  thinking:'推理块',redacted_thinking:'隐藏的推理块',tool_definition:'工具定义'}
+const timeFormat = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+function time(value) {
+  const d = new Date(value)
+  return value && Number.isFinite(d.getTime()) ? timeFormat.format(d) : '时间未知'
+}
+function node(tag,text='',cls='') {
+  const e = document.createElement(tag)
+  e.textContent = text
+  e.className = cls
+  return e
+}
+function button(label,fn,cls='') {
+  const b = node('button',label,cls)
+  b.type = 'button'
+  b.addEventListener('click',fn)
+  return b
+}
+function token() {
+  try {return (localStorage.getItem('kin_console_token') || '').trim()} catch {return ''}
+}
+const initialToken = token()
+let busy = false
+// Background analysis never owns the foreground controls or confirmation ticket.
+const tasks = new Map()
+const refusalEntry=byId('refusals')
+let view = 0, poll, nextReview=0, cooldownTimer, foreground, expiryTimer
+let listData, activePreview, pendingPlan, reviewState, adminOwner = null, adminMeta = null
+try {pendingPlan=sessionStorage.getItem("recovery-pending-plan")} catch {}
+function leaveDevice() {
+  reviewState?.controller?.abort()
+  reviewState=null
+  view++
+  foreground?.abort()
+  activePreview=null
+  clearTimeout(expiryTimer)
+  clearTimeout(cooldownTimer)
+  refusalEntry?.setAttribute('aria-pressed','false')
+  clearTimeout(poll)
+}
+function login() {
+  leaveDevice()
+  tasks.clear()
+  if(refusalEntry)refusalEntry.hidden=true
+  devices.replaceChildren()
+  const link = node('a','前往控制台登录 →')
+  link.href = byId('panel').href
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  detail.replaceChildren(node('h2','请先登录当前站点的控制台'),node('p','控制台将在新标签页打开。登录后切回本页，设备记录会自动刷新。若没有更新，请刷新本页。'),link)
+  byId('status').replaceChildren()
+  quota({})
+}
+function quota(value) {
+  const n = value.remaining
+  const limit = Number.isInteger(value.limit) ? value.limit : 4
+  const valid = Number.isInteger(n) && n>=0 && limit>=0 && n<=limit
+  byId('left').textContent = (valid ? n : '—') + ' / ' + (Number.isInteger(value.limit) ? limit : '—')
+  const marks = byId('marks')
+  const shown = Math.min(limit, 12)
+  if (marks.children.length !== shown) marks.replaceChildren(...Array.from({length: shown}, () => document.createElement('i')))
+  Array.from(marks.children).forEach((mark,i)=>mark.classList.toggle('available',valid && i<n))
+  byId('reset').textContent = value.reset ? time(value.reset)+' 重置 · 新加坡时间' : '每月 1 日 00:00 重置 · 新加坡时间'
+}
+function message(title,body,cls='empty') {
+  const box = node('div','',cls)
+  box.append(node('h2',title),node('p',body))
+  return box
+}
+async function post(payload,signal) {
+  if (!initialToken || token()!==initialToken) {login(); throw new Error('login')}
+  const bodyPayload = (adminOwner && !payload.asOwner && !['tenants','quota_get','quota_set'].includes(payload.action))
+    ? {...payload, asOwner: adminOwner}
+    : payload
+  const deadline=AbortSignal.timeout(bodyPayload.action==='root_analysis'?120000:['review','refusal_review'].includes(bodyPayload.action)?65000:20000)
+  const response = await fetch('/api/panel/device-recovery',{method:'POST',mode:'same-origin',redirect:'error',
+    credentials:'omit',cache:'no-store',headers:{Authorization:'Bearer '+initialToken,'Content-Type':'application/json'},
+    body:JSON.stringify(bodyPayload),signal:signal?AbortSignal.any([signal,deadline]):deadline})
+  if (response.status===401) {login(); throw new Error('login')}
+  const data = await response.json()
+  if (token()!==initialToken) {login(); throw new Error('login')}
+  if (!response.ok) {
+    const error = new Error()
+    error.status=response.status
+    if (typeof data?.error==='string') error.display = data.error.slice(0,200)
+    throw error
+  }
+  if (!data || typeof data!=='object') throw new Error()
+  return data
+}
+async function run(payload,success) {
+  if (busy) return
+  if (!initialToken || token()!==initialToken) return login()
+  busy = true
+  if (payload.action!=='review') leaveDevice()
+  const controls = Array.from(document.querySelectorAll('button')).filter(b=>!b.disabled)
+  controls.forEach(b=>b.disabled=true)
+  byId('status').textContent = ({list:'正在读取设备记录…',diagnose:'正在核对封禁记录…',review:'正在分析脱敏差异…',confirm:'正在确认解封结果，请勿重复提交…'})[payload.action]
+  const generation = view
+  try {
+    const data = await post(payload)
+    if (generation!==view) return
+    byId('status').replaceChildren()
+    if (payload.action!=='review') quota(data)
+    success(data)
+  } catch (e) {
+    if (generation!==view) return
+    const uncertain = payload.action==='confirm'
+    const msg = e.display || (uncertain ? '暂时无法核实结果，请刷新记录核对设备状态，避免重复提交。' : '暂时无法读取结果，请稍后重试。')
+    const box = message(uncertain?'请核对解封结果':'操作未完成',msg,'notice warning')
+    if (payload.action==='review') {
+      byId('status').replaceChildren(box)
+    } else {
+      byId('status').replaceChildren()
+      box.append(button('刷新设备记录',load))
+      detail.replaceChildren(box)
+      detail.focus()
+    }
+  } finally {
+    busy = false
+    controls.forEach(b=>b.disabled=false)
+  }
+}
+function renderAdminOverview(data) {
+  leaveDevice()
+  adminMeta = data
+  refusalEntry.hidden = true
+  devices.replaceChildren()
+  byId('left').textContent = '管理员'
+  byId('reset').textContent = '策略模式: ' + (data.policyMode || 'unknown') + ' · 默认月额度 ' + (data.defaultQuota ?? 4) + ' 次'
+  for (const t of data.tenants || []) {
+    const b = button('', () => { adminOwner = t.owner; load() }, 'device')
+    const r = node('span', '', 'row')
+    r.append(node('strong', t.username || t.owner), node('span', '剩余 ' + (t.remaining ?? '—') + '/' + (t.limit ?? '—'), 'tag'))
+    b.append(r, node('small', '点击进入该租户只读根因诊断视图'))
+    devices.append(b)
+  }
+  const box = node('div')
+  box.append(node('h2', '管理员全局总览 · 设备锁与租户月额度'), node('p', '当前生效设备锁 ' + (data.activeLocks?.length || 0) + ' 条 · 纳管租户 ' + (data.tenants?.length || 0) + ' 个。点击左侧或表中租户可进入只读根因排查（不会扣减租户解封次数）。', 'meta'))
+  const lockSec = node('section')
+  lockSec.append(node('h3', '全站当前生效与近期设备锁'))
+  if (!data.recentLocks?.length) {
+    lockSec.append(node('p', '当前无设备锁记录。'))
+  } else {
+    const tbl = node('table', '', 'admin-table')
+    const hr = node('tr')
+    for (const h of ['租户', '密钥', '状态', '累计/拦截', '最近命中', '操作']) hr.append(node('th', h))
+    tbl.append(hr)
+    for (const lk of data.recentLocks) {
+      const tr = node('tr')
+      tr.append(
+        node('td', lk.username),
+        node('td', lk.keyName),
+        node('td', lk.active ? (lk.expiresAt ? '临时锁至 ' + shortTime(lk.expiresAt) : '永久锁定') : '已失效'),
+        node('td', lk.violations + ' 次 / 拦 ' + lk.hitCount + ' 次'),
+        node('td', time(lk.lastSeenAt)),
+      )
+      const act = node('td')
+      if (lk.owner) act.append(button('排查根因 →', () => { adminOwner = lk.owner; load() }))
+      tr.append(act)
+      tbl.append(tr)
+    }
+    lockSec.append(tbl)
+  }
+  const quotaSec = node('section')
+  quotaSec.append(node('h3', '租户月度自助解封额度管理（' + (data.month || '') + '）'))
+  const qt = node('table', '', 'admin-table')
+  const qh = node('tr')
+  for (const h of ['租户账号', '已用 / 上限（剩余）', '设置月上限 (0–1000)']) qh.append(node('th', h))
+  qt.append(qh)
+  for (const t of data.tenants || []) {
+    const tr = node('tr')
+    const usageTd = node('td', (t.used ?? 0) + ' / ' + (t.limit ?? '—') + '（余 ' + (t.remaining ?? '—') + '）')
+    const ctrlTd = node('td')
+    const inp = node('input')
+    inp.type = 'number'; inp.min = '0'; inp.max = '1000'; inp.value = String(t.limit ?? data.defaultQuota ?? 4)
+    inp.setAttribute('aria-label', (t.username || t.owner) + ' 月额度')
+    const msg = node('small', '')
+    const saveBtn = button('保存', async () => {
+      const v = Number(inp.value)
+      if (!Number.isInteger(v) || v < 0 || v > 1000) { msg.textContent = ' 须 0–1000'; return }
+      saveBtn.disabled = true
+      try {
+        const res = await post({ action: 'quota_set', owner: t.owner, limit: v })
+        usageTd.textContent = res.used + ' / ' + res.limit + '（余 ' + res.remaining + '）'
+        msg.textContent = ' 已更新'
+      } catch (e) { msg.textContent = ' ' + (e.display || '失败') }
+      finally { saveBtn.disabled = false }
+    })
+    const resetBtn = button('默认', async () => {
+      resetBtn.disabled = true
+      try {
+        const res = await post({ action: 'quota_set', owner: t.owner, limit: null })
+        inp.value = String(res.limit)
+        usageTd.textContent = res.used + ' / ' + res.limit + '（余 ' + res.remaining + '）'
+        msg.textContent = ' 已恢复默认'
+      } catch (e) { msg.textContent = ' ' + (e.display || '失败') }
+      finally { resetBtn.disabled = false }
+    })
+    ctrlTd.append(inp, saveBtn, resetBtn, msg)
+    tr.append(node('td', t.username || t.owner), usageTd, ctrlTd)
+    qt.append(tr)
+  }
+  quotaSec.append(qt)
+  box.append(lockSec, quotaSec)
+  detail.replaceChildren(box)
+}
+async function load() {
+  if (!initialToken) return login()
+  leaveDevice()
+  const generation=view
+  foreground=new AbortController()
+  detail.replaceChildren(message('正在读取近期事件','仅查询当前账号授权范围。'))
+  try {
+    const data=await post({action:'list'},foreground.signal)
+    if(generation!==view)return
+    if(data.adminMode===true){
+      byId('status').replaceChildren()
+      renderAdminOverview(data)
+      return
+    }
+    listData=data;quota(data)
+    const statusBox=byId('status')
+    statusBox.replaceChildren()
+    if(data.adminInspecting){
+      const bar=node('div','','admin-bar')
+      bar.append(node('span','管理员只读代查视角：正在查看租户 '+data.adminInspecting.username+'（不会消耗租户额度）'),button('返回管理员全局总览',()=>{adminOwner=null;load()}))
+      statusBox.append(bar)
+    }else if(data.limited){
+      statusBox.textContent='近期设备锁超过 100 条，按只读展示。请使用历史分析分页核对。'
+    }
+    const filter=byId('key-filter'), previous=filter.value
+    filter.replaceChildren(new Option('全部授权密钥',''))
+    for(const key of data.keys||[])filter.append(new Option(key.name,key.ref))
+    filter.value=previous
+    refusalEntry.hidden=false
+    renderList()
+    const ref=new URLSearchParams(location.hash.slice(1)).get('event')
+    if(ref)inspect(ref)
+    pendingButton()
+  }catch(e){if(generation===view)detail.replaceChildren(message('近期事件暂不可用',e.display||'请稍后刷新重试。','notice warning'))}
+}
+function renderList(){
+  leaveDevice()
+  devices.replaceChildren()
+  for(const d of (listData?.devices||[]).filter(d=>!byId('key-filter').value||d.keyRef===byId('key-filter').value)){
+    const b=button('',()=>inspect(d.ref,b),'device')
+    b.setAttribute('aria-pressed','false')
+    const row=node('span','','row')
+    const tagLabel=d.active?(d.eligible?'生效锁 · 可解封':'生效锁 · 需复核'):'历史事件'
+    row.append(node('strong',d.keyName||'授权事件'),node('span',tagLabel,'tag'+(d.active?' lock':'')))
+    b.append(row,node('small',time(d.at)),node('span',d.stage?(stageNames[d.stage]||'任务记录')+' · 查看根因与解封':d.reason||'查看事件'))
+    if(d.active&&d.expiresAt)b.append(node('small','免费到期 '+time(d.expiresAt)))
+    if(d.active&&!d.eligible&&d.ineligibleReason)b.append(node('small',d.ineligibleReason))
+    devices.append(b)
+  }
+  detail.replaceChildren(devices.children.length?message('选择左侧一次事件','自动展示四维拒答根因快筛、触发特征与【预览解封】入口。'):message('当前范围没有生效或近期设备锁','仍可点击左侧「历史分析」，查询授权范围内的请求与拒答原因。'))
+  const planInput=node('input');planInput.setAttribute('aria-label','已有计划号');planInput.placeholder='输入已有计划号，仅查回执'
+  detail.append(planInput,button('按计划号查回执',()=>{const id=planInput.value.trim();if(id&&id.length<=128)readReceipt(id)}))
+}
+byId('key-filter').addEventListener('change',renderList)
+byId('history').addEventListener('click',()=>historyView())
+const stageNames={gateway_refusal:'出站后网关判为拒答',exact_replay:'精确缓存命中',similar_replay:'相似缓存命中',tool_block:'工具规则拦截',conflict:'证据冲突',billing:'客户端计费问题',auth:'认证或授权问题',rate_limit:'请求限流',timeout:'请求超时',protocol:'请求格式问题',other_local_rule:'其他本地规则',local_block:'本地拦截',success:'正常完成',upstream_refusal:'上游拒答',session_block:'会话拦截',device_block:'设备拦截',upstream_refusal_unverified:'拒答分类未核实',local:'本地拦截',completed:'请求完成',unknown:'阶段未知'}
+function historySummary(value){
+  if(typeof value==='string')return value
+  if(!value)return '统计材料缺失，不能将缺证视为空记录。'
+  const parts=[]
+  if(Number.isInteger(value.independentRequests))parts.push('本页独立请求 '+value.independentRequests+' 条')
+  for(const [key,count] of Object.entries(value.stages||{}))parts.push((stageNames[key]||'其他阶段')+' '+count+' 条')
+  if(Number.isInteger(value.comparable))parts.push('可比较 '+value.comparable+' 条')
+  return parts.join(' · ')||'当前统计分母未提供，不能推断发生概率。'
+}
+function historyCoverage(value){
+  if(typeof value==='string')return value
+  if(!value)return '留存和来源覆盖尚未核实'
+  const parts=[]
+  if(value.from||value.start)parts.push('起始 '+time(value.from||value.start))
+  if(value.until||value.to||value.end||value.asOf)parts.push('截止 '+time(value.until||value.to||value.end||value.asOf))
+  if(value.retentionDays)parts.push('留存 '+value.retentionDays+' 天')
+  if(value.limit)parts.push('单次最多 '+value.limit+' 条')
+  parts.push(value.complete===true?'本次查询范围已读完，留存外材料未知':'存在分页、缺失或未核实范围')
+  return parts.join(' · ')
+}
+async function historyView(cursor=null,expected=view){
+  if(!cursor){leaveDevice();expected=view;detail.replaceChildren(node('h2','历史分析'),node('p','正在读取授权范围…'))}
+  if(expected!==view)return
+  foreground=new AbortController()
+  try{
+    const data=await post({action:'history',keyRef:byId('key-filter').value||undefined,cursor:cursor||undefined},foreground.signal)
+    if(expected!==view)return
+    if(!cursor)detail.replaceChildren(node('h2','历史分析'),node('p',historySummary(data.summary)),node('p','仅已读取范围 · '+historyCoverage(data.coverage),'meta'))
+    function openHistoryEvent(row){
+      const saved=[...detail.childNodes],position=window.scrollY
+      const operation=inspect(row.ref), generation=view
+      operation.then(()=>{
+        if(view!==generation||!detail.querySelector('section'))return
+        detail.prepend(button('返回历史分析',()=>{
+          leaveDevice();detail.replaceChildren(...saved);window.scrollTo(0,position)
+          const more=detail.querySelector('[data-next]')
+          if(more)more.onclick=()=>{more.remove();historyView(more.dataset.next,view)}
+        }))
+      })
+    }
+    if(!cursor&&data.summary?.retained){
+      const total=data.summary.retained
+      const parts=Object.entries(total.stages||{}).filter(([,n])=>n>0).map(([k,n])=>(stageNames[k]||'未知')+' '+n)
+      detail.children[0].after(node('p','授权留存范围 · '+total.total+' 个独立请求','scope'),node('div',parts.join(' · '),'steps'))
+      if(total.recent?.length){
+        const shortcuts=node('div','','behavior')
+        shortcuts.append(node('h3','最近的出站拒答记录'),node('small','按时间倒序，最多 12 条。包含网关判拒，不含后续本地拦截。'))
+        for(const row of total.recent)shortcuts.append(button(time(row.at)+' · '+stageNames[row.stage],()=>openHistoryEvent(row)))
+        detail.children[0].after(shortcuts)
+      }
+    }
+    if(cursor)detail.append(node('h3','下一页'),node('p',historySummary(data.summary)),node('p',historyCoverage(data.coverage)))
+    const labels={gateway:'网关信号，缺少官方分类',missing:'未留存分类',unknown:'分类未知',unnamed:'未指定分类',cyber:'网络安全',cryptanalysis:'密码分析',bio:'生物安全',frontier_llm:'前沿模型研发',reasoning_extraction:'内部推理',general_harms:'其他政策风险'}
+    if(data.summary?.reasonRank?.length)detail.append(node('p','本页分类（次数不代表致因概率） '+data.summary.reasonRank.map(g=>(labels[g.name]||'分类未核实')+' '+g.count).join(' · ')))
+    if(data.summary?.impactRank?.length)detail.append(node('p','本页影响 '+data.summary.impactRank.map(g=>(stageNames[g.name]||'阶段未知')+' '+g.count).join(' · ')))
+    if(!data.rows?.length)detail.append(node('p','所选范围没有更多可见记录。'))
+    const pairs=data.summary?.pairCoverage
+    const items=[]
+    if(pairs&&!pairs.unknown){
+      const group=node('div','','behavior')
+      group.append(node('h3','本页同类观察'),node('p','拒答 '+pairs.checked+' 条 · 可核对相邻步骤 '+pairs.comparable+' 条 · 缺少对照 '+pairs.missing+' 条'))
+      const filter=(name,btn)=>{
+        for(const [el,labels] of items)el.hidden=!!name&&!labels.includes(name)
+        for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===btn))
+      }
+      if(data.summary.behaviorGroups?.length){
+        group.append(node('small','每组分别列出新增该特征的拒答和更早的同类成功。仅限本页，组别可重叠，点击可筛选。'))
+        const all=button('显示本页全部',()=>filter(null,all))
+        all.setAttribute('aria-pressed','true');group.append(all)
+        for(const g of data.summary.behaviorGroups){
+          const b=button(g.label+' · 拒答 '+g.events+' · 同类成功 '+(g.checked?g.examples+'/'+g.checked:'未核实'),()=>filter(g.label,b))
+          b.setAttribute('aria-pressed','false');group.append(b)
+        }
+      }else group.append(node('small','本页暂无可归组的新特征。跨页记录、缺失快照或条件不同的请求不作对照。'))
+      detail.append(group)
+    }
+    for(const row of data.rows||[]){const item=node('div','','block');items.push([item,row.behaviors||[]]);if(row.behaviors?.length)item.append(node('small',row.behaviors.join(' / ')));item.append(node('p',time(row.at)+' · '+(stageNames[row.stage]||'阶段待核实')+(row.category?' · '+(labels[row.category]||'无可核实分类'):'')));if(row.ref)item.append(button('查看这次事件',()=>openHistoryEvent(row)));detail.append(item)}
+
+    if(data.next){const more=node('button','加载更多');more.dataset.next=data.next;more.onclick=()=>{more.remove();historyView(data.next,expected)};detail.append(more)}
+  }catch(e){if(expected===view)detail.append(node('p',e.display||'历史范围读取失败，可重新打开历史分析。'))}
+}
+// A point always opens its own scoped, re-validated request. Never infer a block from list order.
+function refusalGroups(data,generation) {
+  if(!Array.isArray(data.groups))throw Error('groups')
+  const head=node('div')
+  head.append(node('h2','拒答详情'),node('p','近 7 天 · 当前可见设备 · '+(data.limited?'仅最近 ':'')+data.total+' 条请求','meta'))
+  head.append(node('div','Codex 已复核 '+data.reviewed+' 条　待分析 '+data.pending+' 条　证据不足 '+data.skipped+' 条'+(data.clear?'　未发现可改内容 '+data.clear+' 条':''),'steps'))
+  head.append(node('p','按 Claude 返回的分类整理。点击查看 Codex 定位的提问片段和修改建议，具体拒答原因仍未知。','meta'))
+  const locations=node('div')
+  detail.replaceChildren(head)
+  if(data.pending>0) {
+    const ask=button('用 Codex 分析待查记录',()=>openRefusals(true))
+    const update=()=>{
+      if(view!==generation)return
+      const left=Math.ceil((nextReview-Date.now())/1000)
+      ask.disabled=left>0
+      ask.textContent=left>0?'请在 '+left+' 秒后再分析':'用 Codex 分析待查记录'
+      if(left>0)cooldownTimer=setTimeout(update,1000)
+    }
+    const controls=node('div','','review')
+    controls.append(ask,node('small','仅提交脱敏差异，每批最多 8 条，不消耗解封次数。'))
+    head.append(controls)
+    update()
+  }
+  const notice=({unavailable:'Codex 暂不可用，已保存的结果仍可查看。',busy:'复核请求较频繁，请稍后再试。',empty:'暂无足够证据提取新的核心点。'})[data.state]
+  if(notice)head.append(node('p',notice,'notice warning'))
+  if(!data.groups.length)head.append(node('p','当前范围内暂无可显示的拒答记录。未留存的请求不参与统计。','steps'))
+  const dismissed=new Set()
+  let selection, serial=0
+  async function locate(point,trigger,index) {
+    const version=++serial
+    selection?.setAttribute('aria-expanded','false')
+    selection=trigger
+    selection.setAttribute('aria-expanded','true')
+    const card=node('section','','evidence')
+    card.tabIndex=-1
+    card.append(node('h3',point.title+' · '+(index+1)+' / '+point.refs.length))
+    const body=node('div','正在核对对应的信息块…')
+    const controls=node('div','','actions')
+    const go=i=>locate(point,trigger,i)
+    if(index>0)controls.append(button('上一条',()=>go(index-1)))
+    if(index+1<point.refs.length)controls.append(button('下一条',()=>go(index+1)))
+    controls.append(button('返回核心点',()=>{
+      serial++
+      locations.replaceChildren()
+      trigger.setAttribute('aria-expanded','false')
+      trigger.focus()
+      trigger.scrollIntoView({block:'center'})
+    }))
+    card.append(body,controls)
+    locations.replaceChildren(card)
+    card.focus()
+    card.scrollIntoView({block:'start'})
+    try{
+      const item=await post({action:'refusal_block',ref:point.refs[index]})
+      if(generation!==view||serial!==version)return
+      const eventRefs=item.eventRefs||point.eventRefs
+      if(eventRefs?.length){
+        body.replaceChildren(node('p','选择一次事件，分别进入 Agent 分析或人工审阅。'))
+        eventRefs.forEach((eventRef,i)=>body.append(button('审阅事件 '+(i+1),()=>inspect(eventRef))))
+        return
+      }
+      if(item.title!==point.title||!item.blocks?.length)throw Error('stale')
+      const hintBox=node('div'),actions=node('div','','actions'),editor=node('div')
+      const ref=point.refs[index]
+      const local=localButton(editor)
+      const ignore=()=>{
+        dismissed.add(ref)
+        hintBox.replaceChildren(node('p','已忽略这条记录的建议。可在本机单独核对你的提问。'))
+        actions.replaceChildren(local)
+      }
+      if(dismissed.has(ref))ignore()
+      else{
+        showTips(hintBox,item.blocks.map(b=>({...b,kind:b.code})))
+        actions.append(button('这不是我写的',ignore),local)
+      }
+      const tech=node('details')
+      tech.append(node('summary','查看技术详情'),node('p',(sources[item.source]||'来源待核实')+' · 第 '+item.step+' 步'))
+      for(const block of item.blocks)tech.append(node('div',block.path,'steps'))
+      body.replaceChildren(node('p',time(item.at)+' · 设备 '+item.device,'meta'),hintBox,actions,editor,tech)
+    }catch{
+      if(generation===view&&serial===version)body.textContent='未能核对对应信息块，记录可能已过期。请重新打开拒答详情。'
+    }
+  }
+  for(const group of data.groups){
+    const box=node('section','','cluster')
+    const title=node('div','','row')
+    title.append(node('h3',group.label),node('span',group.count+' 条 · 已复核 '+group.reviewed,'tag'))
+    box.append(title)
+    for(const point of group.points){
+      const trigger=button('',()=>{
+        const refs=[...new Set(point.eventRefs||[])]
+        if(refs.length===1)return inspect(refs[0])
+        if(refs.length>1){
+          locations.replaceChildren(node('h3','请选择一次具体事件'),node('p','聚合项对应多次请求，不能默认代选其中一次。'))
+          refs.forEach((ref,i)=>locations.append(button('审阅事件 '+(i+1),()=>inspect(ref))))
+          return
+        }
+        locate(point,trigger,0)
+      })
+      trigger.setAttribute('aria-expanded','false')
+      trigger.append(node('span',(levels[point.level]?levels[point.level]+' · ':'')+point.title),node('span',point.count+' 次  →','tag'))
+      box.append(trigger)
+    }
+    const pending=group.count-group.reviewed-(group.skipped||0)-(group.clear||0)
+    const notes=[]
+    if(!group.points.length&&group.reviewed)notes.push('已分析，未定位到具体提问')
+    if(group.clear)notes.push(group.clear+' 条未定位到需修改的提问')
+    if(group.skipped)notes.push(group.skipped+' 条缺少可核对的记录')
+    if(pending>0)notes.push(pending+' 条尚未分析')
+    if(notes.length)box.append(node('p',notes.join(' · '),'meta'))
+    detail.append(box)
+  }
+  detail.append(locations)
+}
+async function openRefusals(review=false){
+  if(busy||review&&Date.now()<nextReview)return
+  leaveDevice()
+  const generation=view
+  refusalEntry.setAttribute('aria-pressed','true')
+  for(const b of devices.children)b.setAttribute('aria-pressed','false')
+  if(review)nextReview=Date.now()+30000
+  detail.replaceChildren(node('p',review?'正在分析脱敏差异…':'正在读取拒答详情…'))
+  detail.focus()
+  detail.scrollIntoView({block:'nearest'})
+  try{
+    const data=await post({action:review?'refusal_review':'refusals'})
+    if(generation===view)refusalGroups(data,generation)
+  }catch(e){
+    if(generation===view)detail.replaceChildren(message('拒答详情暂不可用',e.display||'暂时无法读取结果。请重新打开拒答详情查看进度。','notice warning'))
+  }
+}
+refusalEntry?.addEventListener('click',()=>openRefusals())
+
+function describe(block) {
+  if (!block) return '无'
+  const role = ({user:'用户',assistant:'助手',system:'系统'})[block.role] || '其他'
+  const kind = Object.hasOwn(labels,block.type)?labels[block.type]:'信息块'
+  const tags = Array.isArray(block.signals) && block.signals.length ? ' · '+block.signals.join('、') : ''
+  return role+' '+kind+' · '+block.chars+' 字符'+tags
+}
+const sources = {outbound:'最终出站请求',worker:'网关发往执行器的消息',inbound:'网关入站请求'}
+function renderReport(target,report,steps) {
+  if (!report || report.source!==steps.source || !Object.hasOwn(sources,report.source) ||
+      !Array.isArray(report.findings)) throw new Error('report')
+  const paths = new Set(steps.changes.map(change=>change.path))
+  const findings = report.findings.filter(f=>paths.has(f?.path))
+  if (findings.length!==report.findings.length) throw new Error('unknown evidence')
+  target.replaceChildren(node('h3','分析完成'))
+  target.append(node('p','以下判断仅供复核，无法证明上游内部判定原因。','meta'))
+  const diagnostics=node('details')
+  diagnostics.append(node('summary','查看分析依据和位置'))
+  for (const f of findings) {
+    const item=node('div','','block')
+    item.append(node('code',f.path),node('p','判断依据　'+f.reason),node('p','反向证据　'+f.counter))
+    diagnostics.append(item)
+  }
+  if (!findings.length) target.append(node('p','现有证据不足以定位具体信息块。'))
+  diagnostics.append(node('p',report.advice),node('small',report.limit+' · 分析版本 '+report.version))
+  target.append(diagnostics)
+}
+
+function caseCard(c){
+  const card=node('details','','case-note')
+  card.append(node('summary',c.source+' · '+c.id+' · '+c.similarity))
+  card.append(node('p',c.date+'　'+c.observation),node('p','与本次的区别　'+c.difference),
+    node('p','案例局限　'+c.limit))
+  // Never use a link supplied by the Agent or a request body.
+  const match=/^GH-([1-9][0-9]{0,7})$/.exec(c.id)
+  if(match){
+    const base='https://github.com/anthropics/claude-code/issues/'+match[1]
+    if(c.url===base || (c.url?.startsWith(base+'#') && /^#issuecomment-[0-9]+$/.test(c.url.slice(base.length)))){
+      const link=node('a',c.source==='作者更正'?'查看作者的更正与对照':'查看公开原帖')
+      link.href=c.url;link.rel='noopener noreferrer';link.target='_blank';card.append(link)
+    }
+  }
+  return card
+}
+function evidencePosition(loc,jump){
+  const layer={outbound:'发送端',worker:'执行器',inbound:'入站'}[loc.layer]||'归档'
+  const label=layer+' · 第 '+loc.step+' 步 · '+(loc.path||loc.block||'')+' · 第 '+loc.line+'–'+(loc.end||loc.line)+' 行'
+  return jump?button(label,()=>jump(loc)):node('p',label)
+}
+function renderRootAnalysis(target,data,jump){
+  target.replaceChildren(node('h3',data.mode==='agent'?'Agent 分析结果':'Agent 分析暂不可用'))
+  target.append(node('p',data.notice||data.status||'请联系管理员核查。'))
+  if(data.provider)target.append(node('p',data.provider.label+(data.provider.explanation||''),'boundary'))
+  if(data.inboundOnly)target.append(node('p','出站会话已变化。下方差异只在网关入站材料中核实，无法确认 Claude 实收的完整内容。','case-limit'))
+  if(data.mode!=='agent')return
+  if(data.notice&&data.status)target.append(node('small',data.status))
+  const meta=node('details')
+  meta.append(node('summary','审阅范围与案例版本'),node('p','本次审阅 '+(data.coverage?.records??0)+' 条记录，共 '+(data.coverage?.parts??0)+' 段。'+(data.coverage?.complete?'已覆盖可用材料。':'部分材料不可核实。')),
+    node('small','运行编号 '+(data.runId||'未启动')+' · '+(data.stage||'')+' · '+(data.caseVersion||'未提供案例版本')))
+  for(const report of data.reports||[]){
+    const section=node('section','','step-finding');section.append(node('h3',report.purpose))
+    for(const f of report.findings||[]){
+      section.append(node('p',f.claim))
+      section.append(node('p','下一步　'+(f.action||'请联系管理员核查。'),'step-action'))
+      for(const loc of f.refs||[])section.append(evidencePosition(loc,jump))
+      section.append(node('strong',f.counterRefs?.length?'此前成功的对照':'反例与证据缺口'),node('p',f.counter||'未提供'))
+      for(const loc of f.counterRefs||[])section.append(evidencePosition(loc,jump))
+      if(f.comparisons?.length){
+        section.append(node('strong','相似案例与差异'))
+        for(const match of f.comparisons)section.append(caseCard(match))
+      }else section.append(node('p','没有可引用的相似案例，暂不判断具体原因。','case-limit'))
+    }
+    for(const gap of report.missing||[])section.append(node('p','尚缺：'+gap))
+    target.append(section)
+  }
+  if(!(data.reports||[]).some(report=>report.findings?.length))target.append(node('p','现有证据不足以解释拒答。可查看本步材料和可见响应，暂不需要改写问题。'));
+  target.append(node('p','材料事实不等于提供方拒答原因。相似案例不能用来估算本次拒答概率。','boundary'),meta)
+}
+function deepControl(ref,steps,target) {
+  const current=view;let op=0,last=null
+  const start=button('深度分析',async()=>{
+    const run=++op;target.replaceChildren(node('p','Agent 正在分析…'))
+    try{const data=await post({action:'root_analysis',ref,scope:'episode',submission:crypto.randomUUID()});if(current!==view||run!==op)return;last=data;renderRootAnalysis(target,data)}
+    catch{if(current===view&&run===op)target.replaceChildren(node('p','分析未完成，请联系管理员核查。'))}
+  })
+  const controls=node('div','','actions');controls.append(start,button('查看上次分析',()=>{if(last)renderRootAnalysis(target,last)}));return controls
+}
+
+/* PROMPT_GUIDE */
+const guide = promptGuide()
+function copyText(label,value) {
+  const area=node('div','','copy')
+  const feedback=node('span','','meta')
+  const b=button(label,async()=>{
+    if(token()!==initialToken)return login()
+    try {
+      await navigator.clipboard.writeText(value)
+      feedback.textContent=label==='复制脱敏复核单'?'已复制，可交给管理员复核。':'已复制。'
+    } catch {
+      const manual=node('textarea')
+      manual.readOnly=true
+      manual.value=value
+      manual.setAttribute('aria-label','手动复制建议')
+      feedback.replaceChildren(node('small','浏览器未允许复制，请手动复制。'),manual)
+      manual.focus()
+      manual.select()
+    }
+  })
+  area.append(b,feedback)
+  return area
+}
+
+const levels={conflict:'与使用政策冲突',check:'需要核对',advice:'使用建议',limit:'产品限制'}
+function showTips(parent,hints,original='') {
+  const supported=hints.filter(h=>Object.hasOwn(guide.rules,h.kind))
+    .sort((a,b)=>Number(b.kind==='privacy')-Number(a.kind==='privacy'))
+  if(!supported.length){
+    parent.append(node('p','暂无足够依据定位具体原句。可在本机核对你写的提问。'))
+    return
+  }
+  const more=node('details')
+  more.append(node('summary','查看其余 '+(supported.length-1)+' 处'))
+  supported.forEach((h,index)=>{
+    const {title,reason,replacement,level,tip,policy}=guide.describe(h)
+    const card=node('div','','tip')
+    const where=h.paragraph&&h.sentence?'第 '+h.paragraph+' 段 · 第 '+h.sentence+' 句':'对应提问'
+    card.append(node('span',levels[level]||levels.check,'tag'+(level==='conflict'?' lock':'')),node('h3',title))
+    const quote=node('p','','quotation')
+    if(original){
+      const line=original.slice(h.start,h.end)
+      const i=line.indexOf(h.match)
+      if(i<0)quote.textContent=line
+      else quote.append(node('span',line.slice(0,i)),node('mark',h.match),node('span',line.slice(i+h.match.length)))
+    }else if(h.match){
+      quote.append(node('span','在原提问中查找　'),node('mark',h.match))
+    }else quote.textContent='请对照原会话核实这句要求。'
+    card.append(node('small',where),quote,node('p',reason))
+    if(policy&&['https://www.anthropic.com/legal/aup','https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback'].includes(policy.url)){
+      const link=node('a',policy.title+' ↗')
+      link.href=policy.url
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      card.append(link)
+    }
+    const proposal=original?replacement:h.replacement||replacement
+    card.append(node('h3','建议改成'),node('p',proposal,'proposal'),copyText('复制替换句',proposal),node('p','下次注意　'+tip,'meta'))
+    const target=index?more:parent
+    target.append(card)
+  })
+  if(supported.length>1)parent.append(more)
+}
+function localButton(editor) {
+  return button('本地检查 Prompt',()=>{
+    if(!editor.childElementCount)localEditor(editor)
+    else editor.querySelector('textarea')?.focus()
+  })
+}
+function localEditor(parent) {
+  const box=node('div','','local')
+  const input=node('textarea')
+  input.setAttribute('aria-label','仅在本机检查的提问')
+  input.setAttribute('autocomplete','off')
+  input.setAttribute('autocorrect','off')
+  input.spellcheck=false
+  input.maxLength=16000
+  input.placeholder='只粘贴你自己写的提问，先删去账号、密钥和个人信息。'
+  const output=node('div')
+  function clear(){input.value='';output.replaceChildren()}
+  input.addEventListener('input',()=>output.replaceChildren())
+  const analyze=button('在本机检查',()=>{
+    if(token()!==initialToken)return login()
+    const text=input.value
+    output.replaceChildren()
+    if(!text.trim())return output.append(node('p','请先填入你自己的提问。'))
+    if(guide.auto.test(text))return output.append(node('p','检测到系统标记或成段代码。请仅保留你手写的提问，去掉工具输出与引用。'))
+    if(text.length>=input.maxLength)return output.append(node('p','提问过长，请缩短到 16000 字符以内，避免复制被截断的文本。'))
+    const tips=guide.scan(text)
+    if(!tips.length) {
+      output.append(node('p','没有查到需要替换的具体句子。请保留原意，不必为了这次拒答删词。若仍需要帮助，请向管理员提供时间和设备简称。'))
+      return
+    }
+    output.append(node('p','以下只检查你填入的文本，不能证明它就是当时发送的内容或拒答原因。','meta'))
+    showTips(output,tips,text)
+    if(tips.some(t=>!t.editable))return output.append(node('p','为保留你的任务目标，请只手动替换相关要求，保留其余内容。'))
+    let revised=text
+    for(const tip of [...tips].reverse())revised=guide.replace(revised,tip)
+    const draft=node('textarea')
+    draft.setAttribute('aria-label','修改后的提问')
+    draft.spellcheck=false
+    draft.value=revised
+    const copy=node('div')
+    function refreshCopy(){
+      copy.replaceChildren(copyText('复制修改后的 Prompt',draft.value))
+    }
+    draft.addEventListener('input',refreshCopy)
+    refreshCopy()
+    output.append(node('h3','修改后的提问'),node('p','请核对原任务目标和其余要求是否保留。可继续编辑，确认后再复制。'),draft,copy)
+  },'primary')
+  const actions=node('div','','actions')
+  actions.append(analyze,button('清空',clear))
+  box.append(node('h3','在本机核对原句'),node('p','内容只在这个浏览器标签中处理，不发送给服务器或 Codex。','meta'),input,actions,output)
+  parent.append(box)
+  input.focus()
+}
+
+function promptSection(data) {
+  const s=data.steps||{}, prompts=s.prompts||[]
+  const area=node('section','','prompt')
+  area.append(node('h2','我的提问可以怎么改？'))
+  if(s.status==='local'){
+    area.append(node('p','这次请求在网关被拦截，没有发送给 Claude。请核对你刚才输入的提问，不要修改系统消息。'))
+  }else{
+    area.append(node('p',time(s.current?.time||data.at)+' · 请核对当时由你写入的内容。'))
+  }
+  const summary=node('div')
+  const controls=node('div','','actions')
+  const editor=node('div')
+  const guidance=node('div')
+  if(prompts.length){
+    showTips(guidance,prompts.flatMap(p=>p.hints||[]))
+    const reject=button('这不是我写的',()=>{
+      summary.replaceChildren(node('p','已忽略这部分。请只核对自己在输入框里写的内容。'))
+      guidance.replaceChildren()
+      controls.replaceChildren(local)
+      dismissed=true
+      area.parentElement?.querySelector('.review')?.replaceChildren()
+    })
+    let dismissed=false
+    const locate=button('核对我的提问',async()=>{
+      const generation=view
+      locate.disabled=true
+      try{
+        const reply=await post({action:'prompt',ref:data.ref})
+        if(dismissed||generation!==view)return
+        if(reply.current?.time!==s.current?.time||reply.source!==s.source)throw Error('stale')
+        guidance.replaceChildren()
+        showTips(guidance,reply.prompts.flatMap(p=>p.hints||[]))
+      }catch{
+        if(!dismissed&&generation===view)guidance.append(node('p','暂时无法核实原句，可在本机检查。'))
+      }finally{locate.disabled=false}
+    })
+    controls.append(locate,reject)
+  }else if(s.status!=='local'){
+    guidance.append(node('p','没有可核对的新增提问。无法从历史回复或工具输出判断你写错了什么。'))
+  }
+  const local=localButton(editor)
+  controls.append(local)
+  area.append(summary,guidance,controls,editor)
+  return area
+}
+
+function showEvidence(steps,ref) {
+  const section = node('section')
+  const details=node('details')
+  details.append(node('summary','查看技术详情与相邻请求差异'))
+  const source = sources[steps.source] || '来源待核实'
+  section.append(node('h3','相邻步骤对比 · '+source))
+  const timeline = node('div','','steps')
+  for (const [label,row] of [['前一步',steps.previous],['触发步骤',steps.current]]) {
+    if (row) timeline.append(node('div',label+' · Step '+row.step+'　'+time(row.time)))
+  }
+  if (timeline.childElementCount) section.append(timeline)
+  if (!steps.note && steps.source==='inbound') section.append(node('p','这里只保留了网关收到的请求，无法据此确认 Claude 最终收到的内容。'))
+  if (steps.note) section.append(node('p',steps.note,'meta'))
+  const changes = Array.isArray(steps.changes)?steps.changes:[]
+  if (!changes.length) {
+    section.append(node('p',steps.status==='compared'?'在可比的信息块中，未发现变化。':'缺少可核实的相邻请求，无法定位具体变化。'))
+    details.append(section);return details
+  }
+  for (const c of changes) {
+    const item = node('div','','block')
+    const action = ({added:'新增',changed:'修改',removed:'移除',moved:'移动'})[c.action] || '变化'
+    item.append(node('strong',action+'　'),node('code',c.from?c.from+' → '+c.path:c.path),node('p',describe(c.before)+' → '+describe(c.after)),node('span',c.why))
+    section.append(item)
+  }
+  if (steps.omitted) section.append(node('small','另有 '+steps.omitted+' 项变化未展示。'))
+  if(!steps.prompts?.length){details.append(section);return details}
+  const review = node('div','','review')
+  const result = node('div')
+  const ask = button('用 Codex 复核差异',()=>run({action:'review',ref},data=>{
+    const r = data.review
+    if (r?.status!=='ok') result.replaceChildren(node('p','Codex 暂不可用，仍可查看上方差异。'))
+    else {
+      const paths = (r.paths || []).filter(path=>changes.some(c=>c.path===path))
+      result.replaceChildren(node('p',paths.length?'建议优先复核以下信息块，无法据此认定封禁原因。':'没有可优先定位的信息块。'))
+      const pathsBox=node('details')
+      pathsBox.append(node('summary','查看复核位置'))
+      paths.forEach(path=>pathsBox.append(node('div',path,'steps')))
+      if(paths.length)result.append(pathsBox)
+    }
+  }))
+  const actions=node('div','','actions')
+  const analysis=node('div','','analysis')
+  analysis.setAttribute('role','status')
+  actions.append(ask,deepControl(ref,steps,analysis))
+  review.append(actions,node('small','分析只使用获准的脱敏结构差异，不发送工具或系统原文。分析列出依据、反向证据和建议，不影响解封。'),result,analysis)
+  details.append(section)
+  const group=node('div')
+  details.append(review)
+  group.append(details)
+  return group
+}
+function shortTime(value){
+  return time(value).split(' ').at(-1)
+}
+function reviewCopy(ref,data,s){
+  const id=/^[a-z0-9_-]{8,}$/i.test(ref)?ref.slice(-8):'未提供'
+  const reasons=[]
+  if(s.gaps?.includes('current_archive_missing'))reasons.push('本轮正文缺失')
+  if(s.source==='worker'||s.source==='inbound')reasons.push('最终出站未核实')
+  if(s.status!=='compared')reasons.push('无可核实的相邻对照')
+  const lines=['事件短码 '+id,'事件时间 '+time(data.at),'前一步 '+time(s.previous?.time),'本次 '+time(s.current?.time||data.at),
+    '证据来源 '+(sources[s.source]||'暂不可用'),'待核实 '+(reasons.join('、')||'上游具体判定未知'),
+    '请复核源请求、原会话与对应的上游响应，确认能否定位到具体内容。']
+  const n=s.diagnosis?.native
+  if(n){lines.push('处理环节 '+(stageNames[s.diagnosis.stage]||'阶段待核实'));for(const [label,value] of [['已知结论',n.headline],['下一步',n.action],['停止条件',n.stop]])if(typeof value==='string'&&value)lines.push(label+' '+value)}
+  return copyText('复制脱敏复核单',lines.join('\n'))
+}
+function renderDiagnosis(box,s){
+  const d=s.diagnosis
+  const native=d?.native
+  if(native){
+    const heading=node('div','','eyebrow');heading.append(node('span','本次排查','eyetag'),node('span',stageNames[d.stage]||'处理环节待核实'))
+    box.append(heading,node('h2',native.headline||'核对本次处理环节','diagnosis-title'))
+    if(native.explanation)box.append(node('p',native.explanation,'summary'))
+    if(native.action&&!d.checks?.length){const next=node('div','','check');next.append(node('h3','先做一项核对'),node('p',native.action));box.append(next)}
+    if(native.stop&&!d.checks?.length)box.append(node('p','停止条件：'+native.stop,'boundary'))
+    if(typeof native.sourceRef==='string'&&native.sourceRef&&native.sourceLabel)box.append(button(native.sourceLabel,()=>inspect(native.sourceRef)))
+  }
+  if(!d?.checks?.length){
+    if(native)return
+    box.append(node('h2',s.diagnosisDisabled?'当前仅提供事件记录':'暂时无法定位到具体操作'),
+      node('p','可复制脱敏复核单，交给管理员核对相邻请求。不用重复提交原任务。'))
+    return
+  }
+  const heading=node('div','','eyebrow')
+  heading.append(node('span',d.stage==='success'?'任务记录':'本次排查','eyetag'))
+  if(s.previous?.time&&s.current?.time){
+    heading.append(node('span',shortTime(s.previous.time)+(s.previous.verified?' 成功':'')+'  →  '+shortTime(s.current.time)+(['upstream_refusal','upstream_refusal_unverified'].includes(d.stage)?' 拒答':'')))
+  }
+  if(!native)box.append(heading,node('h2',d.checks[0].label,'diagnosis-title'),node('p',d.summary,'summary'))
+  if(!native&&d.caution)box.append(node('p',d.caution,'caution'))
+  function showCheck(i){
+    const c=d.checks[i]
+    const card=node('div','','check')
+    if(i||native)card.append(node('h3',c.label))
+    if(c.id==='credential'&&s.previous?.requestedTool&&s.previous.time&&s.findings?.some(f=>f.path===c.path&&f.kind==='tool_call'))card.append(node('h3','查看 '+shortTime(s.previous.time)+' 附近的工具调用'))
+    card.append(node('p',c.question))
+    if(c.support)card.append(node('p',c.support,'meta'))
+    if(!c.choices?.length)return card
+    const choices=node('div','','options')
+    choices.setAttribute('role','group');choices.setAttribute('aria-label',c.label)
+    const result=node('div')
+    result.setAttribute('role','status')
+    for(const choice of c.choices){
+      const option=button(choice.label,()=>{
+        if(!card.isConnected||token()!==initialToken)return
+        for(const el of choices.children)el.setAttribute('aria-pressed',String(el===option))
+        const answer=node('div','','answer')
+        const next=choice.id==='clear'&&i+1<Math.min(d.checks.length,native?2:Infinity)
+        answer.append(node('strong',({protect:'先处理信息保护问题',review:'转交复核',minimize:'下一次可以这样做',stop:next?'这一项可以排除':'可以结束核对'})[choice.outcome]||'下一步'),node('p',choice.text))
+        result.replaceChildren(answer)
+        if(next)result.append(showCheck(i+1))
+        if(matchMedia('(max-width:720px)').matches)answer.scrollIntoView({block:'nearest'})
+      })
+      option.setAttribute('aria-pressed','false')
+      choices.append(option)
+    }
+    card.append(choices,node('small','仅在本页判断，不上传选择，也不消耗解封次数。'),result)
+    return card
+  }
+  box.append(showCheck(0))
+  if(native?.stop)box.append(node('p','停止条件：'+native.stop,'boundary'))
+  if(!native&&d.boundary)box.append(node('p',d.boundary,'boundary'))
+}
+function appendBasis(parent,s,ref){
+  const d=s.diagnosis
+  const basis=node('details')
+  basis.append(node('summary','为什么这样建议'))
+  const native=d?.native
+  if(native){
+    const record=node('details');record.append(node('summary','首次出站、本地命中与动作记录'))
+    for(const [label,rows] of [['已核实事实',native.facts],['实际影响',native.effects],['证据边界',native.limitations]]){
+      if(!rows?.length)continue
+      record.append(node('h3',label))
+      for(const text of rows)record.append(node('p',text))
+    }
+    if(!native.facts?.length&&!native.effects?.length)record.append(node('p','尚无可核实的执行或动作记录，不能把规则可能采取的措施当作实际新增。'))
+    parent.append(record)
+  }
+  const stageLabels={tool:'工具返回',tool_call:'模型调用',system:'系统上下文',input:'用户消息',context:'历史上下文'}
+  for(const f of s.findings||[]){
+    if(!f.newSignals?.length&&!f.excerpt)continue
+    const line=node('div','','line-item')
+    line.append(node('strong',stageLabels[f.kind]||'变化'),node('p',f.newSignals.join('、')+(f.excerpt?' · “'+f.excerpt+'”':'')))
+    basis.append(line)
+  }
+  if(d?.checks?.some(c=>c.id==='credential'))basis.append(node('p','先查认证字样，是因为你能在本地核实它是否涉及真实值。这不表示它最可能导致拒答。'))
+  if(d?.checks?.some(c=>c.id==='output'))basis.append(node('p',s.findings?.some(f=>f.pairStatus==='linked')?'已核对工具调用与返回的关联。':'无法核实调用标识，只能确认这些内容在相邻步骤出现。'))
+  const count=s.counterexamples
+  const counters=node('details')
+  counters.append(node('summary','同类成功记录与历史观察'))
+  if(count?.state==='checked'){
+    counters.append(node('p','近 7 天可用快照中检查了 '+count.checked+' 条同条件成功请求。逐项列出相同内容，未找到匹配也不能证明该项导致拒答。'+(count.limited?'样本有截断。':'')))
+    counters.append(node('p','仅比较事件之前、同一密钥和设备、同模型与上游账号、同一采集位置的成功记录。','meta'))
+    for(const item of count.byPath||[]){
+      const f=s.findings?.find(v=>v.path===item.path)
+      if(!f)continue
+      const row=node('div','','block')
+      const title=(f.action==='added'?'新增':'修改')+(stageLabels[f.kind]||'信息块')
+      row.append(node('strong',title+' · 相同内容 '+item.matches+' / '+count.checked+' 条'),node('p',item.path,'meta'))
+      if(f.newSignals?.length)row.append(node('small',f.newSignals.join('、')+' · 同类特征 '+item.similar+' 条，可能与相同内容重叠'))
+      counters.append(row)
+    }
+  }else counters.append(node('p',count?.state==='no_comparable'?'已检查，未找到符合对照条件的成功记录。':count?.state==='unavailable'?'成功记录查询暂不可用。':'材料不足，尚未检查成功反例。'))
+  for(const o of d?.observations||[])counters.append(node('p','知识库入站样本中，“'+o.label+'”出现于 '+o.count+' / '+o.total+' 组配对拒答，也有 '+o.successes+' 组成功反例。','block'))
+  counters.append(node('small','以上为不同范围的样本，不能合并计算拒答概率。'))
+  const rules=node('details')
+  rules.append(node('summary','知识来源与适用范围'))
+  if(d?.knowledgeVersion){
+    rules.append(node('p','知识版本 '+d.knowledgeVersion,'meta'))
+    for(const g of d.guidance)rules.append(node('p',g.id+' · '+g.advice))
+    if(!d.guidance.length)rules.append(node('p','没有满足证据要求的规则。'))
+    for(const c of d.cases){
+      const a=node('a','公开背景案例 '+c.id)
+      if(String(c.source).startsWith('https://github.com/')){a.href=c.source;a.target='_blank';a.rel='noopener noreferrer'}
+      rules.append(a,node('p',c.outcome+' · '+c.limits))
+    }
+    if(!d.reasonCaseIds.length&&!d.dispositionCaseIds.length)rules.append(node('p','未找到可证明本次具体原因或解决效果的公开案例。'))
+  }else rules.append(node('p','当前没有可用的已验证知识包，仅展示本地记录和检查步骤。'))
+  if(!basis.querySelector('p'))basis.append(node('p',s.note||'暂无可核对的相邻材料。'))
+  const facts=node('details');facts.append(node('summary','消息变化与技术详情'))
+  if(s.totals){
+    const t=s.totals
+    facts.append(node('p','未变 '+t.unchanged+' · 修改 '+t.changed+' · 新增 '+t.added+' · 移位 '+t.moved+' · 移除 '+t.removed,'steps'))
+  }
+  facts.append(showEvidence(s,ref))
+  parent.append(basis,counters,rules,facts)
+  if(s.prompts?.length&&s.findings?.some(f=>f.editable))parent.append(promptSection({steps:s,ref}))
+}
+const manualLabels={goal:{unknown:'目标尚未核实',existence:'只需确认存在',list:'任务需要完整清单',summary:'只需评测汇总'},necessity:{unknown:'必要性未定',required:'任务需要',unnecessary:'与任务无关'},sharing:{unknown:'分享范围未核实',allowed:'本人认为允许提供',restricted:'本人认为需要限制'},conclusion:{unknown:'材料不足，无法判断',no_change:'未发现需要改动的操作',needs_check:'仍需核实任务或分享范围'},next:{review:'保留缺口继续复核',keep:'保留原任务与必要材料',minimize:'按任务目标整理无关材料',stop:'停止猜测具体拒答原因'},mark:{support:'支持判断',counter:'反例',background:'背景',uncertain:'不确定'}}
+function freshReviewDraft(){return {selected:new Map(),annotations:[],goal:'unknown',necessity:'unknown',sharing:'unknown',conclusion:'unknown',next:'review',notes:'',saved:false,referenced:false}}
+function invalidateJudgment(r){r.draft.saved=false;if(r.savedStatus)r.savedStatus.textContent='判断已修改，请重新形成本页人工判断。';r.host.querySelectorAll('.review-copy-preview').forEach(box=>box.remove())}
+function reviewAlive(r,op){return reviewState===r&&r.epoch===view&&(op===undefined||r.op===op)&&token()===initialToken}
+function renderDiagnostics4d(box, d4) {
+  box.replaceChildren()
+  if (!d4 || typeof d4 !== 'object') return
+  const prof = d4.interceptionProfile || {}
+  box.append(node('h3', '四维拒答根因快筛与触发特征定位'), node('p', prof.headline || '已提取相邻步四维结构特征。'))
+  if (prof.gatewayNotice) box.append(node('p', '网关实录响应信号：' + prof.gatewayNotice, 'meta'))
+  const pills = node('div', '', 'd4-pills')
+  const rt = d4.dimensions?.runtime || {}, pf = d4.dimensions?.prefix || {}, td = d4.dimensions?.tailDelta || {}
+  if (rt.outputTokens === 0) pills.append(node('span', '0 输出 Token 秒拒', 'd4-pill warn'))
+  else if (Number.isInteger(rt.outputTokens) && rt.outputTokens > 0) pills.append(node('span', '流内输出 ' + rt.outputTokens + ' Token 后中断', 'd4-pill'))
+  if (rt.modelChanged) pills.append(node('span', '中途切模型 ' + (rt.prevModel || '') + ' → ' + (rt.curModel || ''), 'd4-pill warn'))
+  if (pf.thinkingStripped) pills.append(node('span', '历史推理块剥离 ' + pf.thinkingBlocksPrev + ' → 0', 'd4-pill warn'))
+  if (rt.cacheColdDrop) pills.append(node('span', '缓存骤降触发全量冷重评', 'd4-pill warn'))
+  if (pf.dualModelIdentityHint) pills.append(node('span', '内嵌双模型身份冲突', 'd4-pill warn'))
+  if (td.hasOverrideDirectiveTone) pills.append(node('span', '强语气 Hook (' + (td.overrideToneTokens || []).slice(0, 2).join('/') + ')', 'd4-pill warn'))
+  if (rt.safeguardsAutoTool) pills.append(node('span', 'dangerous_tool_use (' + (rt.permissionMode || 'auto') + ')', 'd4-pill warn'))
+  if (td.toolContinuationOnly) pills.append(node('span', '0 人工新提问 · 纯工具自动续轮', 'd4-pill'))
+  if (rt.longContext) pills.append(node('span', '超长上下文 (' + rt.messagesCount + ' 条消息)', 'd4-pill'))
+  if (pills.childElementCount) box.append(pills)
+  const tierNames = { high: '重点排查 · 本步新增高相关特征', medium: '次要待核 · 多因素并存', excluded: '已降权排除 · 前序成功步已含该特征' }
+  for (const c of d4.rankedCandidates || []) {
+    const card = node('div', '', 'd4-cand ' + (c.tier || 'medium'))
+    const head = node('div', '', 'row')
+    head.append(node('strong', c.title), node('span', tierNames[c.tier] || '待核候选', 'tag' + (c.tier === 'high' ? ' lock' : '')))
+    card.append(head)
+    if (c.triggerFeature) card.append(node('span', c.triggerFeature, 'd4-feat'))
+    if (c.evidence) card.append(node('p', c.evidence))
+    if (c.remediation) card.append(node('div', '处置与规避建议：' + c.remediation, 'd4-action'))
+    if (c.copyablePrompt && c.tier !== 'excluded') card.append(copyText('复制下一步续跑 Prompt', c.copyablePrompt))
+    for (const m of c.caseIds || []) {
+      card.append(caseCard({ ...m, similarity: '命中同类触发机制与上下文结构', difference: '仅供机制对照，具体判定以本次材料为准' }))
+    }
+    box.append(card)
+  }
+}
+function mountReview(parent,r){
+  r.context=node('p',time(r.data.at)+' · 正在加载四维拒答快筛与步骤索引…','review-context meta');r.sourceButton=node('div')
+  r.fastBox=node('div','','diag4d');r.fastBox.hidden=true
+  parent.replaceChildren(node('h2',r.data.trajectoryReview===true?'拒答根因定位与完整任务审阅':'拒答根因定位与步骤审阅'),r.context,r.sourceButton,r.fastBox)
+  const tabs=node('div','','review-tabs'),host=node('div')
+  const manual=button('人工审阅 Step',()=>openManual(r)),agent=button('Agent 深度分析根因',()=>openAgent(r))
+  const enabled=!r.data.metadataOnly
+  tabs.append(agent)
+  if(enabled)tabs.append(manual)
+  parent.append(tabs,host)
+  if(r.data.notice)parent.append(node('p',r.data.notice));r.host=host;r.tabs={manual,agent};tabs.append(button('查看上次 Agent 分析',()=>openRootReview(r,'step',false,true)))
+  if(r.data.trajectoryReview===true){const trajectory=button('任务轨迹',()=>openTrajectory(r));tabs.prepend(trajectory);r.tabs.trajectory=trajectory}
+  if(!enabled)host.append(node('p','本次仅分析事件记录。正文审阅未开启，请联系管理员核查。'))
+  if(enabled){
+    host.append(node('p','上方快筛卡片即时给出四维结构差分与排序候选；如需大模型结合逐行记录做五步交叉核验，请点击「Agent 深度分析根因」。'),node('p','人工审阅草稿仅本页有效，不会上传。','manual-note'))
+    r.controller=new AbortController()
+    reviewIndex(r,r.op).catch(()=>{})
+  }
+}
+function reviewMode(r,mode){
+  r.controller?.abort();r.controller=new AbortController();r.op++;r.mode=mode
+  for(const [key,b] of Object.entries(r.tabs))b.setAttribute('aria-pressed',String(key===mode))
+  r.host.replaceChildren();return r.op
+}
+async function reviewIndex(r,op){
+  if(r.index)return r.index
+  const data=await post({action:'step_index',ref:r.ref},r.controller.signal)
+  if(!reviewAlive(r,op))return null
+  if(!data.version||!data.current)throw Error('missing step')
+  if(r.materialVersion&&r.materialVersion!==data.version){r.draft=freshReviewDraft();r.analysis=null;r.seenAgent=false;r.readMode='all';r.side='current';r.versionChanged=true;r.savedStatus=null}
+  r.context.textContent=time(data.current.time||r.data.at)+' · Step '+(data.current.step??'未知')+' · '+(stageNames[data.stage]||'处理阶段待核实')+' · '+data.current.status
+  r.sourceButton.replaceChildren();if(typeof data.sourceRef==='string'&&data.sourceRef&&data.sourceRef!==r.ref)r.sourceButton.append(button('查看限制来源事件',()=>inspect(data.sourceRef)))
+  if(r.fastBox&&data.diagnostics4d){r.fastBox.hidden=false;renderDiagnostics4d(r.fastBox,data.diagnostics4d)}
+  if(!data.previous&&data.current.step)r.context.append(node('p',data.notice||r.data.notice||'由于未找到上一步请求记录，无法对比本次请求的变化。请联系管理员核查。'));r.materialVersion=data.version;r.index=data;return data
+}
+function manualLocation(mark){return (mark.side==='previous'?'上一步':mark.side==='success'?'成功对照':'本步')+' · '+mark.path+' · 第 '+mark.line+' 行'+(mark.part>1?'（分段 '+mark.part+'）':'')}
+async function openManual(r,jump){
+  if(!reviewAlive(r))return
+  const op=reviewMode(r,'manual');r.host.append(node('p','正在只读加载本步材料…'))
+  try{
+    const index=await reviewIndex(r,op);if(!index||!reviewAlive(r,op))return
+    r.host.replaceChildren(node('h3','人工审阅 Step '+(index.current.step??'未知')),node('p',(sources[index.current.source]||'来源待核实')+' · '+index.current.status+' · '+time(index.current.time),'meta'))
+    r.host.append(node('p',r.seenAgent?'已参考 Agent：本次判断不再记为独立审阅。':'独立审阅：尚未展示 Agent 排名、结论或重点。','manual-note'))
+    if(r.versionChanged)r.host.append(node('p','材料版本已改变，旧版标注已清除，请重新审阅。','manual-note'))
+    for(const gap of index.gaps||[])r.host.append(node('p','材料缺口：'+gap,'meta'))
+    const response=node('details');response.append(node('summary','可见响应与执行状态'))
+    for(const action of index.actions||[])response.append(node('p','网关处理与可见影响：'+action))
+    for(const line of index.current.response||[])response.append(node('p',line))
+    if(!index.current.response?.length)response.append(node('p','未留存可核实的响应正文。'))
+    r.host.append(response)
+    const controls=node('div','','actions'),content=node('div','','manual-layout')
+    const mode=node('select');mode.setAttribute('aria-label','材料阅读方式')
+    for(const [value,label] of [['all','本步全部可审内容'],['compare','与上一步对照'],['changes','只看变化']])mode.append(new Option(label,value))
+    const target=node('select');target.setAttribute('aria-label','审阅步骤')
+    for(const [value,label] of [['current','本步'],['previous','上一步'],['success','成功对照']])target.append(new Option(label,value))
+    mode.value=r.readMode||'all';target.value=jump?.side||r.side||'current'
+    controls.append(mode,target);r.host.append(controls,content)
+    let sequence=0
+    async function renderContent(requestJump){
+      if(!reviewAlive(r,op))return
+      const serial=++sequence;r.readMode=mode.value;r.side=target.value
+      content.className=mode.value==='compare'?'manual-compare':'manual-layout';content.replaceChildren()
+      const selectedSide=target.value,otherSide=selectedSide==='current'?'previous':'current'
+      if(mode.value==='compare'&&requestJump?.side===otherSide){
+        const requested=index[otherSide]?.blocks?.find(b=>b.id===requestJump.block)
+        await renderSide(selectedSide,requested?.peer?{side:selectedSide,block:requested.peer,line:requestJump.line,contextOnly:true}:{side:selectedSide,noPeer:true})
+        if(reviewAlive(r,op)&&serial===sequence)await renderSide(otherSide,requestJump)
+      }else{
+        const active=await renderSide(selectedSide,requestJump)
+        if(mode.value==='compare'&&reviewAlive(r,op)&&serial===sequence)await renderSide(otherSide,active?.peer?{side:otherSide,block:active.peer,line:requestJump?.line||1,contextOnly:true}:{side:otherSide,noPeer:true})
+      }
+      async function renderSide(side,focus){
+        const section=node('section');content.append(section)
+        const data=index[side]
+        section.append(node('h3',side==='previous'?'上一步对照':side==='success'?'成功对照':'本步材料'))
+        if(!data){section.append(node('p','没有可核实的对应步骤。本步仍可独立阅读，不能据此判断内容新增。'));return}
+        section.append(node('p',(sources[data.source]||'来源待核实')+' · Step '+(data.step??'未知')+' · '+time(data.time)+' · '+(data.model||'型号未核实')+' · '+data.status,'meta'))
+        if(data.response?.length){const response=node('details');response.append(node('summary','此步骤可见响应'));for(const line of data.response)response.append(node('p',line));section.append(response)}
+        const blocks=(data.blocks||[]).filter(b=>mode.value!=='changes'||b.change!=='same')
+        if(!blocks.length){section.append(node('p','当前视图没有可读块；请核对材料缺口或切回全部内容。'));return}
+        const directory=node('div','','manual-directory'),body=node('div');section.append(directory,body)
+        let selected=focus?.block?blocks.find(b=>b.id===focus.block):focus?.noPeer?null:blocks[0],pageSerial=0
+        for(const block of blocks){
+          const b=button(block.title+' · '+block.path+' · '+block.lines+' 行',()=>mode.value==='compare'?renderContent({side,block:block.id,line:1}):load(block,0))
+          b.append(node('small','变更方式：'+({added:'本步出现',changed:'内容变化',same:'相同',moved:'位置移动',removed:'本步未出现',unknown:'未核实'}[block.change]||'未核实')),node('small','授权可读范围：'+block.state));b.dataset.block=block.id;directory.append(b)
+        }
+        if(!selected){body.append(node('p',focus?.noPeer?'没有已核实的同位置对照。可在此侧独立选择材料，不能将默认块视为相同。':'对应位置不在当前可见目录中，不能代选其他块。'));return null}
+        async function load(block,offset){
+          const n=++pageSerial;selected=block;body.replaceChildren(node('p','正在读取原序内容…'))
+          for(const b of directory.children)b.setAttribute('aria-pressed',String(b.dataset.block===block.id))
+          try{
+            const page=await post({action:'step_page',ref:r.ref,version:index.version,side,block:block.id,offset},r.controller.signal)
+            if(!reviewAlive(r,op)||serial!==sequence||n!==pageSerial)return
+            if(page.version!==index.version||page.block!==block.id)throw Error('version changed')
+            body.replaceChildren(node('p',(block.type==='tool_result'?'工具返回':block.type==='tool_use'?'模型工具调用':block.role==='user'?'用户消息（输入来源另核实）':block.role==='system'?'系统材料':'可审材料')+' · '+block.state+' · 原位置 '+block.path,'meta'))
+            const table=node('table','','manual-lines');table.setAttribute('aria-label',(side==='current'?'本步':side==='previous'?'上一步':'成功对照')+'原序行')
+            let located=false
+            for(const line of page.rows||[]){
+              const row=node('tr'),where=node('td'),text=node('td',line.state==='empty'?'（空行）':line.text||'（内容不可见）',line.state==='masked'||line.state==='hidden'?'masked':'')
+              const key=side+'|'+block.id+'|'+line.line+'|'+(line.part||1),check=node('input');check.type='checkbox';check.checked=r.draft.selected.has(key)
+              check.setAttribute('aria-label','选择'+(side==='current'?'本步':side==='previous'?'上一步':'成功对照')+'第'+line.line+'行'+(line.part>1?'分段'+line.part:''))
+              check.addEventListener('change',()=>{const mark={side,block:block.id,path:block.path,line:line.line,part:line.part||1,version:index.version};if(check.checked)r.draft.selected.set(key,mark);else r.draft.selected.delete(key);selectionCount.textContent='已选择 '+r.draft.selected.size+' 个行段'})
+              where.append(check,node('span',String(line.line)+(line.part>1?'.'+line.part:'')));row.append(where,text);table.append(row)
+              if(line.match||!['visible','empty'].includes(line.state))text.append(node('small',' · '+(line.match||'可见范围受限')+' · '+({masked:'已遮盖',partial:'部分可见',hidden:'不可见'}[line.state]||'')))
+              if(focus?.line===line.line&&!focus.contextOnly&&!located){located=true;row.tabIndex=-1;row.classList.add('manual-target');row.setAttribute('aria-current','location');queueMicrotask(()=>{if(row.isConnected){row.scrollIntoView({block:'center',inline:'nearest'});row.focus({preventScroll:true})}})}
+            }
+            body.append(table)
+            const paging=node('div','','actions')
+            if(offset>0)paging.append(button('上一页内容',()=>load(block,Math.max(0,offset-20))))
+            if(page.next!==null&&Number.isInteger(page.next))paging.append(button('下一页内容',()=>load(block,page.next)))
+            const input=node('input');input.type='number';input.min='1';input.max=String(page.total);input.setAttribute('aria-label','跳到'+(side==='current'?'本步':side==='previous'?'上一步':'成功对照')+'原行号');input.placeholder='原行号'
+            paging.append(input,button('跳转到行',()=>{const line=Number(input.value);if(Number.isInteger(line)&&line>=1&&line<=page.total){focus={side,line};load(block,Math.floor((line-1)/20)*20)}}),node('small','原始行数 '+page.total+'；空行与遮盖行保留位置。'))
+            body.append(paging)
+          }catch(e){if(reviewAlive(r,op)&&serial===sequence&&n===pageSerial)body.replaceChildren(node('p',e.display||'内容不可读、已过期或版本发生变化；旧材料判断暂不可套用。'),button('重新定位材料',()=>{r.index=null;openManual(r)}))}
+        }
+        await load(selected,Math.floor(((focus?.line||1)-1)/20)*20);return selected
+      }
+    }
+    const selectionCount=node('p','已选择 '+r.draft.selected.size+' 个行段','meta')
+    mode.addEventListener('change',()=>renderContent());target.addEventListener('change',()=>renderContent())
+    const annotations=node('section','','manual-form'),annotationList=node('div'),markType=node('select');markType.setAttribute('aria-label','标注类型')
+    for(const [value,label] of Object.entries(manualLabels.mark))markType.append(new Option(label,value))
+    const notes=node('textarea');notes.maxLength=1200;notes.value=r.draft.notes;notes.setAttribute('aria-label','本页自由笔记');notes.placeholder='任务目标、理由或授权线索；仅本页保存，默认不会复制。';notes.addEventListener('input',()=>{r.draft.notes=notes.value;invalidateJudgment(r)})
+    function listMarks(){annotationList.replaceChildren();for(const [i,m] of r.draft.annotations.entries())annotationList.append(node('p',manualLabels.mark[m.kind]+' · '+manualLocation(m)),button('移除标注 '+(i+1),()=>{r.draft.annotations.splice(i,1);invalidateJudgment(r);listMarks()}))}
+    annotations.append(node('h3','我的证据与判断'),selectionCount,markType,button('标注所选行段',()=>{for(const mark of r.draft.selected.values())r.draft.annotations.push({...mark,kind:markType.value});r.draft.selected.clear();content.querySelectorAll('input[type=checkbox]').forEach(b=>b.checked=false);selectionCount.textContent='已选择 0 个行段';invalidateJudgment(r);listMarks()}),annotationList)
+    for(const [field,label] of [['goal','实际任务目标'],['necessity','材料必要性'],['sharing','本人对分享范围的判断'],['conclusion','本人的结论'],['next','本人的下一步']]){
+      const wrap=node('label',label),select=node('select');select.setAttribute('aria-label',label)
+      for(const [value,text] of Object.entries(manualLabels[field]))select.append(new Option(text,value))
+      select.value=r.draft[field];select.addEventListener('change',()=>{r.draft[field]=select.value;invalidateJudgment(r)});wrap.append(select);annotations.append(wrap)
+    }
+    const saved=node('p');r.savedStatus=saved
+    if(r.draft.saved)saved.textContent=(r.draft.referenced?'已参考 Agent':'独立人工判断')+' · '+manualLabels.conclusion[r.draft.conclusion]+'。仅本页保存。'
+    annotations.append(notes,node('p','这些选择是本人判断，不改变资料授权、系统事实或提供方拒答依据。','meta'),button('形成本页人工判断',()=>{r.draft.saved=true;r.draft.referenced ||= r.seenAgent;saved.textContent=(r.draft.referenced?'已参考 Agent':'独立人工判断')+' · '+manualLabels.conclusion[r.draft.conclusion]+'。仅本页保存。'}),saved,button('对照 Agent',()=>{if(!r.draft.saved){saved.textContent='请先形成本页人工判断；材料不足也可以独立结案。';return}openAgent(r,true)}),button('查看 Agent 意见',()=>openAgent(r)),button('预览脱敏复核单',()=>previewReviewCopy(r)))
+    r.host.append(annotations);listMarks();await renderContent(jump)
+  }catch(e){if(reviewAlive(r,op))r.host.replaceChildren(node('p',e.display||'本步目录暂不可读；无需运行 Agent，可稍后重读材料。'),button('重读本步材料',()=>{r.index=null;openManual(r)}))}
+}
+async function openRootReview(r,scope,compare=false,history=false){
+  if(!reviewAlive(r))return
+  const key=scope==='trajectory'?'trajectoryAnalysis':'analysis',op=reviewMode(r,scope==='trajectory'?'trajectory':'agent')
+  r.host.append(node('p',history?'正在读取上次分析…':'Agent 正在分析…'))
+  try{
+    const version=scope==='trajectory'?r.trajectoryVersion:r.materialVersion
+    const data=history?r[key]:await post({action:'root_analysis',ref:r.ref,...(version?{version}:{}),scope,submission:crypto.randomUUID()},AbortSignal.any([r.controller.signal,AbortSignal.timeout(120000)]))
+    if(!reviewAlive(r,op))return
+    if(!data){r.host.replaceChildren(node('p','尚无上次报告。'));return}
+    if(version&&data.version!==version)throw Error('analysis version changed')
+    if(scope==='step')r.materialVersion=data.version;else r.trajectoryVersion=data.version
+    if(!history&&data.mode==='agent'){
+      r[key]={...data,findings:(data.reports||[]).flatMap(report=>report.findings||[])}
+      r.seenAgent=true
+      if(scope==='trajectory')r.seenTrajectory=true
+    }
+    renderRootAnalysis(r.host,data,r.data.metadataOnly?null:loc=>scope==='trajectory'?openTrajectory(r,loc):openManual(r,{side:loc.side,block:loc.block,line:loc.line}))
+    r.host.append(button('重新分析',()=>openRootReview(r,scope,compare)),button('查看上次分析',()=>openRootReview(r,scope,compare,true)))
+    if(!r.data.metadataOnly)r.host.append(button(scope==='trajectory'?'返回独立轨迹回看':'人工审阅 Step',()=>scope==='trajectory'?openTrajectory(r):openManual(r)))
+    if(compare&&scope==='step')compareJudgments(r)
+    if(compare&&scope==='trajectory'){const d=r.trajectoryDraft;r.host.append(node('h3','自动意见与本人的判断'),node('p',d.referenced?'本人的判断已参考自动分析。':'本人的判断形成于查看自动分析之前。'),node('p','本人结论：'+manualLabels.conclusion[d.conclusion]))}
+  }catch(e){if(reviewAlive(r,op))r.host.replaceChildren(node('h3','Agent 分析暂不可用'),node('p',e.display||'分析未完成，请联系管理员核查。人工审阅仍可独立完成。'),button('重新分析',()=>openRootReview(r,scope,compare)),button('查看上次分析',()=>openRootReview(r,scope,false,true)),button('人工审阅 Step',()=>openManual(r)))}
+}
+async function openAgent(r,compare=false){return openRootReview(r,'step',compare)}
+function compareJudgments(r){
+  const box=node('section');box.append(node('h3','两方判断对照'),node('p',r.draft.referenced?'本人判断已参考 Agent。':'本人判断形成于首次查看 Agent 之前。'),node('p','并列保留分歧。两方选中同一行也不能证明该行导致拒答。','boundary'))
+  const table=node('table','','manual-comparison'),head=node('tr');for(const text of ['维度','本人判断','Agent 意见'])head.append(node('th',text));table.append(head)
+  const a=r.analysis||{},instruction=(a.instructions||[]).find(x=>x.key===r.draft.goal||x.goal===manualLabels.goal[r.draft.goal])
+  for(const [label,human,auto] of [['看到的事实',r.draft.annotations.length+' 处位置标注；'+manualLabels.conclusion[r.draft.conclusion],a.summary],['是否符合任务目标',manualLabels.goal[r.draft.goal]+'；'+manualLabels.necessity[r.draft.necessity],instruction?.text||'目标条件未直接对应，保留未决'],['是否允许提供',manualLabels.sharing[r.draft.sharing],'人工判断不替代有效分享规则；仍需独立核实'],['为何拒答',manualLabels.conclusion[r.draft.conclusion],a.boundary],['下一步',manualLabels.next[r.draft.next],(a.findings||[]).map(f=>f.action).filter(Boolean).join('；')||'缺少可核实的下一项']]){const row=node('tr');row.append(node('th',label),node('td',human),node('td',auto||'资料不足'));table.append(row);if(human===auto)row.append(node('td','一致'))}
+  box.append(table,node('p','未决项：任务目标的有效证据、资料分享规则及同一次尝试的直接拒答依据，须分别核对。'))
+  r.host.append(box)
+}
+function previewReviewCopy(r){
+  if(!reviewAlive(r))return
+  const d=r.draft,index=r.index
+  const safeStep=value=>Number.isSafeInteger(value)&&value>=0?String(value):'未知'
+  const location=mark=>{
+    if(!['current','previous','success'].includes(mark.side))return null
+    const side=index?.[mark.side],block=side?.blocks?.find(b=>b.id===mark.block)
+    if(!block||!Number.isInteger(mark.line)||mark.line<1||mark.line>block.lines)return null
+    const end=Number.isInteger(mark.end)&&mark.end>=mark.line&&mark.end<=block.lines?mark.end:mark.line
+    const kinds={tool_result:'工具返回',tool_use:'模型调用',text:'消息文本',tool_definition:'工具定义',image:'图片',document:'文档'}
+    const kind=Object.hasOwn(kinds,block.type)?kinds[block.type]:'可审材料'
+    return (mark.side==='previous'?'上一步':mark.side==='success'?'成功对照':'本步')+' Step '+safeStep(side.step)+' · '+kind+' · 第 '+mark.line+' 行'+(end!==mark.line?'至第 '+end+' 行':'')+(Number.isSafeInteger(mark.part)&&mark.part>1?' · 分段 '+mark.part:'')
+  }
+  const lines=['脱敏复核单','事件时间 '+time(r.data.at),'Step '+safeStep(index?.current?.step),'可见层 '+(Object.hasOwn(sources,index?.current?.source)?sources[index.current.source]:'未核实'),'本人判断 '+(d.saved?'已在本页形成':'草稿已修改或尚未形成')+' · '+manualLabels.conclusion[d.conclusion],'任务目标（本人选择） '+manualLabels.goal[d.goal],'必要性（本人判断） '+manualLabels.necessity[d.necessity],'分享范围（本人判断，非授权证明） '+manualLabels.sharing[d.sharing],'本人下一步 '+manualLabels.next[d.next],d.saved?(d.referenced?'已参考 Agent':'独立人工判断'):'待重新确认本人判断']
+  for(const mark of d.annotations){const where=mark.version===index?.version&&location(mark);if(where&&Object.hasOwn(manualLabels.mark,mark.kind))lines.push('人工'+manualLabels.mark[mark.kind]+' · '+where)}
+  if(r.analysis){
+    const mode=r.analysis.mode==='agent'?'Agent':'未核实模式'
+    lines.push(mode+'意见（与本人判断分开，非因果结论）')
+    if(!r.analysis.findings?.length)lines.push(mode+'未形成可核对判断；不能据此认定不存在问题')
+    for(const finding of r.analysis.findings||[]){
+      lines.push(mode+'判断：可核对事项，正文仅在本页审阅')
+      let verified=0
+      for(const ref of finding.refs||[]){const where=location(ref);if(where){lines.push(mode+'依据位置：'+where);verified++}}
+      if(!verified)lines.push(mode+'缺口：没有通过同版材料核对的位置')
+    }
+  }else lines.push('Agent 意见尚未读取')
+  const gaps=[]
+  if(!index?.previous)gaps.push('缺少可信上一步对照')
+  if(index?.current?.source!=='outbound')gaps.push('最终发送材料未核实')
+  if(!index?.current?.response?.length)gaps.push('未留存可核实的响应正文')
+  if(index?.gaps?.length)gaps.push('另有材料覆盖缺口，具体情况在本页核对')
+  if(d.conclusion==='unknown')gaps.push('本人保留材料不足，无法判断')
+  gaps.push('分享范围需有效规则独立证明','未有同一次尝试的直接内容致因证明')
+  lines.push('未决缺口：'+gaps.join('；'),'本单不含自由笔记、正文、内部标识、临时引用或原始参数。')
+  const value=lines.join('\n'),box=node('section','','review-copy-preview');box.append(node('h3','脱敏复核单预览'),node('p',value),copyText('确认复制复核单',value),button('关闭预览',()=>box.remove()));r.host.querySelectorAll('.review-copy-preview').forEach(old=>old.remove());r.host.append(box)
+}
+const trajectoryChanges={added:'新增',changed:'修改',moved:'移动',removed:'移除',same:'沿用',outside:'退出共同窗口',unknown:'无法比较'}
+const trajectoryMaterials={directory_listing:'目录清单',assessment_values:'评测实际值',field_names:'字段与表头',aggregate_statistics:'汇总统计',restriction_notice:'提醒或限制说明',unknown:'资料类型未核实'}
+function trajectoryPosition(loc){return 'Step '+loc.step+' · 第 '+loc.line+' 行'+(Number.isInteger(loc.end)&&loc.end>loc.line?'至第 '+loc.end+' 行':'')}
+function validTrajectoryRef(index,loc){const step=index?.steps?.find(s=>s.step===loc?.step),block=step?.blocks?.find(b=>b.id===loc.block);return block&&Number.isInteger(loc.line)&&loc.line>0&&loc.line<=block.lines&&(!loc.end||Number.isInteger(loc.end)&&loc.end>=loc.line&&loc.end<=block.lines)}
+async function trajectoryIndex(r,op){
+  if(r.trajectoryIndex)return r.trajectoryIndex
+  const data=await post({action:'trajectory_index',ref:r.ref},r.controller.signal)
+  if(!reviewAlive(r,op))return null
+  if(typeof data.version!=='string'||!Array.isArray(data.steps))throw Error('trajectory')
+  if(r.trajectoryVersion&&r.trajectoryVersion!==data.version){r.trajectoryDraft=freshReviewDraft();r.trajectoryAnalysis=null;r.seenTrajectory=false;r.seenAgent=false;r.draft=freshReviewDraft();r.analysis=null;r.index=null;r.trajectoryChanged=true;r.trajectoryStep=null;r.trajectoryPositions=new Map()}
+  r.trajectoryPositions ||= new Map();r.trajectoryDraft ||= freshReviewDraft();r.trajectoryVersion=data.version;r.trajectoryIndex=data;r.trajectoryStale=false
+  r.context.textContent=time(r.data.at)+' · '+(stageNames[data.stage]||'阶段未核实')+' · 任务轨迹'
+  return data
+}
+function trajectoryHero(r,index){
+  const hero=node('div','','trajectory-hero');hero.append(node('span','TASK JOURNEY / 任务回顾','trajectory-kicker'),node('h2','把每一步放回任务中'),node('p','先看任务如何展开，再核对每步实际带入的材料。缺失的原句与未确认的原因会明确保留。'))
+  const metrics=node('div','','trajectory-metrics'),c=index.coverage||{}
+  for(const [value,label] of [[c.direct,'当步独立归档'],[c.recovered,'含回查材料的步骤'],[c.results,'去重工具返回'],[c.pairs,'已核实调用配对'],[c.final,'最终发送快照']]){const card=node('div','','trajectory-metric');card.append(node('strong',Number.isInteger(value)?String(value):'—'),node('small',label));metrics.append(card)}
+  hero.append(metrics,node('small','当前展示 '+index.steps.length+' / '+index.total+' 步。各项统计范围不同，不能相加视为完整覆盖。'+(index.limited?'仅覆盖保留范围内最近的步骤。':'')))
+  if(index.gaps?.length){const gaps=node('details');gaps.append(node('summary','哪些信息还不知道'));for(const gap of index.gaps)gaps.append(node('p',gap));hero.append(gaps)}
+  if(r.trajectoryChanged)hero.append(node('p','材料版本已更新，旧标注与判断已清除，请重新核对。','trajectory-note'))
+  return hero
+}
+async function openTrajectory(r,jump){
+  if(!reviewAlive(r)||r.data.trajectoryReview!==true)return
+  const op=reviewMode(r,'trajectory');r.host.append(node('p','正在只读核对任务轨迹…'))
+  try{
+    const index=await trajectoryIndex(r,op);if(!index||!reviewAlive(r,op))return
+    const d=r.trajectoryDraft;r.host.replaceChildren(trajectoryHero(r,index))
+    r.host.append(node('p',r.seenTrajectory||r.seenAgent?'已参考自动分析；重新形成人工判断时将保留此标记。':'独立回看：尚未展示自动分析的意图与候选。','trajectory-note'))
+    const actions=node('div','','actions');actions.append(button('查看自动分析',()=>openTrajectoryAnalysis(r)),button('对照本人的判断',()=>{if(!d.saved){status.textContent='请先形成人工判断。材料不足也可以独立结案。';return}openTrajectoryAnalysis(r,true)}));r.host.append(actions)
+    const layout=node('div','','trajectory-layout'),rail=node('nav','','trajectory-rail'),frame=node('div','','trajectory-frame');rail.setAttribute('aria-label','任务步骤');layout.append(rail,frame);r.host.append(layout)
+    const form=node('section','','trajectory-form'),marks=node('div'),status=node('p'),selection=node('p','已选择 '+d.selected.size+' 个行段','meta')
+    let serial=0
+    function dirty(){d.saved=false;status.textContent='判断已修改，请重新形成人工判断。';r.host.querySelectorAll('.review-copy-preview').forEach(e=>e.remove())}
+    function listMarks(){marks.replaceChildren();d.annotations.forEach((m,i)=>marks.append(node('p',manualLabels.mark[m.kind]+' · '+trajectoryPosition(m)),button('移除轨迹标注 '+(i+1),()=>{d.annotations.splice(i,1);dirty();listMarks()})))}
+    const kind=node('select');kind.setAttribute('aria-label','轨迹标注类型');for(const [value,label] of Object.entries(manualLabels.mark))kind.append(new Option(label,value))
+    form.append(node('h3','我的轨迹判断'),node('p','笔记和选择仅在本页保留，不会发送给模型。切换事件或离开会清除。','meta'),selection,kind,button('标注轨迹所选行',()=>{for(const value of d.selected.values())d.annotations.push({...value,kind:kind.value});d.selected.clear();frame.querySelectorAll('input[type=checkbox]').forEach(e=>e.checked=false);selection.textContent='已选择 0 个行段';dirty();listMarks()}),marks)
+    for(const [field,label] of [['goal','轨迹任务目标'],['conclusion','轨迹人工结论']]){const wrap=node('label',label),select=node('select');select.setAttribute('aria-label',label);for(const [value,text] of Object.entries(manualLabels[field]))select.append(new Option(text,value));select.value=d[field];select.addEventListener('change',()=>{d[field]=select.value;dirty()});wrap.append(select);form.append(wrap)}
+    const notes=node('textarea');notes.value=d.notes;notes.maxLength=1200;notes.setAttribute('aria-label','轨迹本页笔记');notes.placeholder='记录任务目标、理由或缺口；仅本页保留，不进入复核单。';notes.addEventListener('input',()=>{d.notes=notes.value;dirty()})
+    form.append(notes,button('形成人工轨迹判断',()=>{d.saved=true;d.referenced ||= !!(r.seenTrajectory||r.seenAgent);status.textContent=(d.referenced?'已参考自动分析':'独立人工判断')+' · '+manualLabels.conclusion[d.conclusion]}),status,button('预览轨迹复核单',()=>trajectoryCopy(r)));r.host.append(form);listMarks()
+    async function selectStep(number,focus){
+      const n=++serial,step=index.steps.find(s=>s.step===number);if(!step||!reviewAlive(r,op))return
+      r.trajectoryStep=number;focus ||= r.trajectoryPositions?.get(number)
+      for(const b of rail.children){const active=Number(b.dataset.step)===number;b.setAttribute('aria-current',active?'step':'false');if(active)queueMicrotask(()=>{if(b.isConnected)b.scrollIntoView({block:'nearest',inline:'nearest'})})}
+      frame.replaceChildren(node('h3','Step '+number+' · '+({success:'正常完成',refusal:'拒答记录',other:'状态另核'}[step.status]||'状态未核实')),node('p',time(step.time),'meta'),node('p',(step.direct?'有当步独立归档':'没有当步独立归档')+' · '+(step.final?'有最终发送快照':'最终发送未核实'),'meta'))
+      const deltas=node('div','','trajectory-deltas');for(const [key,label] of Object.entries(trajectoryChanges))if(Number.isInteger(step.delta?.[key])&&(step.comparable||key==='unknown'||key==='outside'&&step.delta[key]>0))deltas.append(node('span',label+' '+step.delta[key]));frame.append(deltas)
+      if(!step.comparable)frame.append(node('p','本步不满足可比条件，不能把看到的内容当作本轮新增或改写。','trajectory-note'))
+      for(const gap of step.gaps||[])frame.append(node('p',gap,'meta'))
+      const directory=node('div','','trajectory-directory'),body=node('div'),scope=node('select');scope.setAttribute('aria-label','轨迹块范围')
+      const changed=(step.blocks||[]).filter(b=>b.change!=='same')
+      scope.append(new Option('本步变化与未知（'+changed.length+' 块）','changes'),new Option('全部可核块（'+(step.blocks?.length||0)+' 块）','all'))
+      scope.value=!step.comparable||!changed.length||step.blocks?.find(b=>b.id===focus?.block)?.change==='same'?'all':'changes'
+      frame.append(scope,directory,body)
+      if(!step.blocks?.length){body.append(node('p','这一步没有可核实的可读块。缺少原句不等于任务从下一步才开始。'));return}
+      let pageSerial=0
+      async function load(block,offset=0,atLine){
+        const request=++pageSerial;body.replaceChildren(node('p','正在读取脱敏片段…'))
+        for(const b of directory.children)b.setAttribute('aria-pressed',String(b.dataset.block===block.id))
+        const source=block.source==='direct'?'来自本步独立归档':block.source==='recovered'?'从 Step '+(block.fromStep??'未知')+' 携带的历史材料核回':'仅有摘要，正文不可核实'
+        if(!block.lines){body.replaceChildren(node('p','目标 Step '+number+' · '+source,'meta'),node('p','仅有摘要或受限位置，没有可读正文。不能据此补写原句。'));return}
+        try{
+          const data=await post({action:'trajectory_page',ref:r.ref,version:index.version,step:number,block:block.id,offset},r.controller.signal)
+          if(!reviewAlive(r,op)||n!==serial||request!==pageSerial)return
+          if(data.version!==index.version||data.step!==number||data.block!==block.id)throw Error('trajectory version changed')
+          r.trajectoryPositions.set(number,{step:number,block:block.id,line:atLine||offset+1})
+          body.replaceChildren(node('p','目标 Step '+number+' · '+source+' · 原位置 '+block.path,'meta'))
+          const table=node('table','','manual-lines');table.setAttribute('aria-label','轨迹 Step '+number+' 原序行');let located=false
+          for(const row of data.rows||[]){const tr=node('tr'),where=node('td'),text=node('td',row.state==='empty'?'（空行）':row.text||'（不可见）'),check=node('input'),key=[number,block.id,row.line,row.part||1].join('|');check.type='checkbox';check.checked=d.selected.has(key);check.setAttribute('aria-label','标注轨迹第'+number+'步第'+row.line+'行'+(row.part>1?'分段'+row.part:''));check.addEventListener('change',()=>{if(check.checked)d.selected.set(key,{step:number,block:block.id,line:row.line,part:row.part||1,version:index.version});else d.selected.delete(key);selection.textContent='已选择 '+d.selected.size+' 个行段'});where.append(check,node('span',String(row.line)+(row.part>1?'.'+row.part:'')));tr.append(where,text);if(row.match)text.append(node('small',' · '+row.match));if(!['visible','empty'].includes(row.state))text.append(node('small',' · 受限或部分可见'));table.append(tr);if(row.line===atLine&&!located){located=true;tr.classList.add('manual-target');tr.tabIndex=-1;queueMicrotask(()=>{if(tr.isConnected){tr.scrollIntoView({block:'center'});tr.focus({preventScroll:true})}})}}
+          body.append(table)
+          if(!data.rows?.length)body.append(node('p','当前只有位置或摘要，没有可读正文；不能据此判断具体内容。'))
+          const paging=node('div','','actions');if(offset>0)paging.append(button('上一页轨迹片段',()=>load(block,Math.max(0,offset-20))));if(Number.isInteger(data.next))paging.append(button('下一页轨迹片段',()=>load(block,data.next)))
+          const line=node('input');line.type='number';line.min='1';line.max=String(data.total);line.placeholder='原行号';line.setAttribute('aria-label','轨迹原行号');paging.append(line,button('定位轨迹原行',()=>{const value=Number(line.value);if(Number.isInteger(value)&&value>0&&value<=data.total)load(block,Math.floor((value-1)/20)*20,value)}),node('small','原序共 '+data.total+' 行，空行与遮盖位置保留。'));body.append(paging)
+        }catch(e){if(reviewAlive(r,op)&&n===serial&&request===pageSerial){r.trajectoryStale=true;d.saved=false;r.trajectoryIndex=null;r.trajectoryAnalysis=null;body.replaceChildren(node('p',e.display||'轨迹材料已过期、版本改变或暂不可读。旧判断暂不可套用。','trajectory-note'),button('重新加载轨迹',()=>openTrajectory(r)))}}
+      }
+      function renderDirectory(){directory.replaceChildren();
+      for(const block of scope.value==='all'?step.blocks:changed){const title=(block.type==='tool_result'?'工具返回':block.type==='tool_use'?'工具调用':block.origin==='user_input'?'已核实用户输入':block.role==='user'?'用户消息（来源另核）':'上下文材料')+(block.tool?' · '+block.tool:'');const b=button(title+' · '+(trajectoryMaterials[block.materialType]||'资料类型未核实'),()=>load(block));b.dataset.block=block.id;b.append(node('small',(trajectoryChanges[block.change]||'无法比较')+' · '+(block.source==='direct'?'当步归档':block.source==='recovered'?'从 Step '+(block.fromStep??'未知')+' 核回':'仅摘要')+' · '+block.lines+' 行'));directory.append(b)}
+      }
+      renderDirectory()
+      scope.addEventListener('change',()=>{renderDirectory();const first=(scope.value==='all'?step.blocks:changed)[0];if(first)load(first);else body.replaceChildren(node('p','本步没有可核实的变化，可切换到全部块继续阅读。'))})
+      const available=scope.value==='all'?step.blocks:changed
+      const selected=focus?.block?available.find(b=>b.id===focus.block):available[0]
+      if(selected)await load(selected,Math.floor(((focus?.line||1)-1)/20)*20,focus?.line);else body.append(node('p','所指块不在本版材料内，不能代选其他块。'))
+    }
+    for(const step of index.steps){const b=button('Step '+step.step,()=>selectStep(step.step));b.dataset.step=step.step;b.append(node('small',step.status==='success'?'正常完成':step.status==='refusal'?'拒答记录':'状态另核'),node('small',step.direct?'当步归档':step.blocks?.some(b=>b.source==='recovered')?'历史核回':'材料缺口'));rail.append(b)}
+    await selectStep(jump?.step||r.trajectoryStep||index.steps[0]?.step,jump)
+  }catch(e){if(reviewAlive(r,op))r.host.replaceChildren(node('h3','轨迹暂不可用'),node('p',e.display||'无法核实这一任务的轨迹范围。其他审阅入口仍可使用。'),button('重读轨迹',()=>{r.trajectoryIndex=null;openTrajectory(r)}))}
+}
+async function openTrajectoryAnalysis(r,compare=false){return openRootReview(r,'trajectory',compare)}
+function trajectoryCopy(r){
+  if(!reviewAlive(r)||r.trajectoryStale||!r.trajectoryIndex)return
+  const d=r.trajectoryDraft,index=r.trajectoryIndex,lines=['任务轨迹脱敏复核单','事件时间 '+time(r.data.at),'展示步骤 '+index.steps.length+' / '+index.total,'人工目标：'+manualLabels.goal[d.goal],'人工结论：'+manualLabels.conclusion[d.conclusion],d.saved?(d.referenced?'已参考自动分析':'独立人工判断'):'尚未重新确认判断']
+  for(const m of d.annotations)if(m.version===index.version&&validTrajectoryRef(index,m))lines.push('本人'+manualLabels.mark[m.kind]+' · '+trajectoryPosition(m))
+  if(r.trajectoryAnalysis){lines.push(r.trajectoryAnalysis.mode==='agent'?'已读取自动分析':'分析未完成');for(const f of r.trajectoryAnalysis.findings||[]){lines.push('分析：可核对事项，正文仅在本页审阅');for(const loc of f.refs||[])if(validTrajectoryRef(index,loc))lines.push('分析依据：'+trajectoryPosition(loc))}}
+  lines.push('未决：缺失原句、完整发送范围与提供方直接拒答依据分别核实。','本单排除正文、自由笔记、原始标识与临时引用。');const text=lines.join('\n'),box=node('section','','review-copy-preview');box.append(node('h3','轨迹复核单预览'),node('p',text),copyText('确认复制轨迹复核单',text),button('关闭轨迹复核单',()=>box.remove()));r.host.querySelectorAll('.review-copy-preview').forEach(e=>e.remove());r.host.append(box)
+}
+async function inspect(ref,selected) {
+  leaveDevice()
+  const generation=view
+  foreground=new AbortController()
+  for(const b of devices.children)b.setAttribute('aria-pressed',String(b===selected))
+  detail.replaceChildren(message('正在核对这次事件','状态与证据分别查询。'))
+  try{
+    const data=await post({action:'episode',ref},foreground.signal)
+    if(generation!==view)return
+    if(data.ref!==ref)throw Error('event mismatch')
+    quota(data)
+    const top=node('section','','diagnostic')
+    const nonLockTitle=data.stage==='timeout'?'请求超时（HTTP 504）· 未触发设备锁，无需解封':
+      data.stage==='rate_limit'?'请求限流（HTTP 429）· 未触发设备锁，无需解封':
+      data.stage==='success'?'历史请求已正常完成 · 未触发设备锁':
+      '历史请求记录 · 当前未直接绑定设备锁'
+    const title=data.replacement?'历史事件只读，该设备当前另有一条生效锁':data.active===null?nonLockTitle:data.active===false?'原设备锁已失效，无需解封':'当前设备锁生效中'
+    const state=node('div','','state')
+    state.append(node('h3',title),node('span',data.sessionLocked===true?'原会话仍受限（解封后需新开会话）':data.sessionLocked===false?'未见原会话限制':'原会话状态未知','meta'))
+    const actions=node('div','','confirm')
+    if(pendingPlan){actions.append(node('p','原计划结果待核实，请先查询回执。'),button('查询原计划回执',()=>readReceipt(pendingPlan)))}
+    else if(data.replacement&&data.replacementRef){
+      actions.append(node('p','当前查看的是较早的历史事件；同一设备目前存在一条生效中的设备锁。点击下方按钮可直接跳转到当前生效设备锁执行自助解封。'),button('跳转到当前生效设备锁并解封 →',()=>inspect(data.replacementRef),'primary'))
+    }
+    else if(data.active&&!data.replacement&&data.eligible===true&&data.remaining>0&&listData?.mode==='write'){
+      actions.append(node('p',(data.expiresAt?'可等待免费自动到期，或立即自助解封':'当前为永久设备锁，可立即自助解封')+'（消耗 1 次月度额度，预计剩余 '+data.remaining+' → '+(data.remaining-1)+' 次；解封将同步清理网关缓存并归零累计违规计数）。'),button('预览解封',()=>preview(ref,actions,generation),'primary'))
+    }else if(data.active&&!data.replacement){
+      actions.append(node('p',data.remaining===0?'本月自助解封额度已用完，请核对下次重置时间或联系管理员调额。':listData?.mode!=='write'?(data.ineligibleReason||'当前为只读诊断视角。'):(data.ineligibleReason||'当前事件不可自助解除，请复核归属、锁版本或资格。')))
+    }
+    if(data.active&&!data.replacement)state.append(node('small',data.expiresAt?'免费到期 '+time(data.expiresAt):'这条设备锁未设自动到期时间。'))
+    const timeline=node('details');timeline.append(node('summary','设备状态与事件时间线'))
+    timeline.append(node('p',(data.keyName||'当前授权范围')+' · 核对时间 '+time(data.asOf),'meta'),node('p',data.reason||'原因证据未核实'))
+    if(data.expiresAt)timeline.append(node('p','原锁到期时间 '+time(data.expiresAt)))
+    if(data.observations?.successes)timeline.append(node('p','其他会话成功 '+data.observations.successes+' 次，最近 '+time(data.observations.lastSuccess)+'。不能据此判断原会话是否恢复。'))
+    if(data.violations!=null)timeline.append(node('p','设备累计记录 '+data.violations+' 次，重复拦截另计。','meta'))
+    for(const row of data.timeline||[])timeline.append(node('p',time(row.at)+' · '+(stageNames[row.stage]||row.stage)+' · '+row.count+' 次'))
+    const evidence=node('div')
+    const copy=reviewCopy(ref,data,{})
+    top.append(node('h2','正在核对相邻步骤…'))
+    detail.replaceChildren(top,state,actions,copy,evidence,timeline)
+    if(data.active&&data.expiresAt){const delay=Date.parse(data.expiresAt)-Date.parse(data.asOf);if(delay>0&&delay<2147483647)expiryTimer=setTimeout(()=>inspect(ref,selected),delay+100)}
+    detail.focus({preventScroll:true})
+    if(matchMedia('(max-width:720px)').matches||detail.getBoundingClientRect().top<0)detail.scrollIntoView({block:'start'})
+    {
+      reviewState={ref,data,epoch:generation,op:0,seenAgent:false,index:null,analysis:null,draft:freshReviewDraft()}
+      mountReview(top,reviewState)
+      copy.replaceChildren(node('small','人工草稿仅在本页内存中保留，切换事件或离开后清除。复核单请先预览。'))
+      return
+    }
+  }catch(e){if(generation===view)detail.replaceChildren(message('事件暂不可用',e.display||'无法核实归属或记录已失效，请刷新列表。','notice warning'))}
+}
+async function preview(ref,target,generation){
+  if(generation!==view||pendingPlan)return
+  target.replaceChildren(node('p','正在生成预览，不改变锁或额度…'))
+  try{
+    const p=await post({action:'preview',ref},foreground.signal)
+    if(generation!==view)return
+    if(p.ref!==ref||!p.planId||!p.previewRef||!p.reply)throw Error('invalid preview')
+    activePreview=p
+    const input=node('input');input.setAttribute('aria-label','完整确认语');input.autocomplete='off'
+    const submit=button('确认解除并使用 1 次',async()=>{
+      if(activePreview!==p||generation!==view||input.value!==p.reply||Date.now()>=Date.parse(p.validUntil))return
+      activePreview=null;rememberPlan(p.planId)
+      target.replaceChildren(node('p','正在提交原计划，请勿重复确认…'))
+      try{const receipt=await post({action:'confirm',planId:p.planId,previewRef:p.previewRef,ack:input.value});if(generation===view)renderReceipt(receipt,p.planId)}
+      catch(e){if(e.status&&e.status<500){rememberPlan(null);if(generation===view)target.replaceChildren(node('p',e.display||'服务端已拒绝确认，请刷新事件重新核对资格。'),button('刷新事件',()=>inspect(ref)))}else if(generation===view)uncertain(p.planId)}
+    },'primary')
+    submit.disabled=true
+    input.addEventListener('input',()=>submit.disabled=input.value!==p.reply||Date.now()>=Date.parse(p.validUntil))
+    const cancel=async()=>{
+      if(activePreview!==p||generation!==view)return
+      activePreview=null
+      const buttonRef=Array.from(devices.children).find(b=>b.getAttribute('aria-pressed')==='true')
+      const reload=inspect(ref,buttonRef),epoch=view
+      await reload
+      if(view===epoch)detail.querySelector('.confirm button')?.focus()
+    }
+    target.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();cancel()}}
+    target.replaceChildren(node('h3','确认预览'),node('p','计划 '+p.planId+' · 有效至 '+time(p.validUntil)),node('p','成功后剩余 '+p.quotaAfter+' 次。原会话可能仍受限。'),node('p',p.reply),input,button('填入完整确认语',()=>{input.value=p.reply;input.dispatchEvent(new Event('input'))}),submit,button('取消预览',cancel))
+    input.focus()
+  }catch(e){if(generation===view)target.replaceChildren(node('p',e.display||'预览不可用，请重新核对事件。'),button('刷新事件',()=>inspect(ref)))}
+}
+function rememberPlan(id){pendingPlan=id;try{if(id)sessionStorage.setItem('recovery-pending-plan',id);else sessionStorage.removeItem('recovery-pending-plan')}catch{}pendingButton()}
+function pendingButton(){byId('pending-receipt').hidden=!pendingPlan}
+byId('pending-receipt').addEventListener('click',()=>readReceipt(pendingPlan))
+function uncertain(id){detail.replaceChildren(message('结果待核实','仅查询原计划回执，不会再次提交确认。','notice warning'),button('查询原计划回执',()=>readReceipt(id)))}
+async function readReceipt(id){
+  leaveDevice();const generation=view
+  detail.replaceChildren(node('p','正在只读查询原计划回执…'))
+  try{const data=await post({action:'receipt',planId:id});if(generation===view)renderReceipt(data,id)}catch(e){if(generation!==view)return;if(e.status===403){rememberPlan(null);detail.replaceChildren(message('回执不可访问',e.display||'无法核实当前账号对该计划的归属。','notice warning'),button('刷新近期事件',load))}else uncertain(id)}
+}
+function renderReceipt(data,id){
+  if(data.planId&&data.planId!==id)return uncertain(id)
+  quota(data)
+  if(!['unlocked','rolled_back'].includes(data.state))return uncertain(id)
+  rememberPlan(null)
+  const cliGuide=data.state!=='unlocked'?'本次操作已回滚，请刷新后重新核对。':
+    data.session_locked
+      ? '设备锁已解除，网关内存与 Redis 风控缓存已同步刷新，违规累计已清零。重要提示：触发封禁的原会话仍有独立会话锁，请勿在原 Claude Code 会话中直接重试！请在终端新建会话（重新运行 claude 或执行 /clear 开启新会话），并参考刚才的根因建议后再继续。'
+      : '设备锁已解除，网关内存与 Redis 风控缓存已同步刷新，违规累计已清零。建议在终端开启新会话继续任务。'
+  detail.replaceChildren(message(data.state==='unlocked'?'设备自助解封已生效':'原操作已回滚',cliGuide,'notice'))
+  if(data.current?.active)detail.append(node('p','当前仍有一条设备限制，请重新选择事件核对。'))
+  detail.append(button('刷新近期事件',load))
+}
+window.addEventListener('hashchange',()=>{const ref=new URLSearchParams(location.hash.slice(1)).get('event');if(ref)inspect(ref);else renderList()})
+refresh.addEventListener('click',load)
+window.addEventListener('beforeunload',event=>{if(reviewState&&(reviewState.draft.annotations.length||reviewState.draft.notes||reviewState.trajectoryDraft?.annotations.length||reviewState.trajectoryDraft?.notes)){event.preventDefault();event.returnValue=''}})
+window.addEventListener('pagehide',()=>{leaveDevice();tasks.clear();detail.replaceChildren()})
+window.addEventListener('storage',()=>{if(token()!==initialToken) {login(); location.reload()}})
+window.addEventListener('pageshow',event=>{if(event.persisted) location.reload()})
+load()
+</script>
+</body>
+</html>

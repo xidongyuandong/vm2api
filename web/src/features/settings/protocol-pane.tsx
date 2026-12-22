@@ -36,6 +36,7 @@ import {
 } from './protocol-authority'
 import { outboundProfileQueryOptions } from './queries'
 import { ChipGroup, PaneSection, StepperSetting } from './scheduler-controls'
+import { TranslationPane } from './translation-pane'
 
 type Block = Record<string, unknown>
 
@@ -547,6 +548,8 @@ export function ProtocolPane({
           ) : null}
         </div>
       </PaneSection>
+
+      <TranslationPane />
       <OutboundReference />
     </div>
   )

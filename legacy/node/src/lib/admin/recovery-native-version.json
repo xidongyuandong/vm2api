@@ -1,0 +1,32 @@
+{
+  "image": "sha256:3ba331b5bc0a4810f416529694e8538eabe868bf2f59e937f5f7b7eb876d4671",
+  "tag": "v2.0.186",
+  "commit": "57a849d7989268dda7281bf1bd03b32b16a379a9",
+  "files": {
+    "src/lib/core/refusal-guard.mjs": "0288a7daf2647535b4d911bfdbe26e95a8570fbce2fafa106425265c40632682",
+    "src/lib/protocol/intercept-gate.mjs": "fc9cf4b3e62f9764061b10549156acbd0ea9e381e1b46166f898a028677c8ed9",
+    "src/lib/protocol/unified-pre-dispatch.mjs": "510675a91115bc4bc55472fa827ebf567b1ce7364efcde1f8dec969a4b63e0ec",
+    "src/lib/protocol/handle-protocol.mjs": "f2a37c09f7da5eeda4bb3c03c453e76aa1fb744c918956af86819a0cb9216b8f",
+    "src/lib/protocol/jev-intercept.mjs": "f02e5685e278aec30432ff7321315bb2b2357a63629343570517efa98678fdc0",
+    "src/lib/pool/api-protocol.mjs": "0cd7f6458c7352c40d002fc1eb555b1cadb085155c3af9eafc135fb523bd47e6",
+    "src/lib/pool/upstream-error-policy.mjs": "db0131598b0c54e114e0a95dba466e98064282c477c5ede43024ab7e4f8d6411",
+    "src/lib/db/repos/refusal-device-blocks-repo.mjs": "23529e1978b05217f19ea34381d95c3626ad94650346a11589c9daa7ec66c5e9",
+    "src/lib/db/repos/refusal-session-blocks-repo.mjs": "caf5952d50478049b95c0072dda9da037c4de4b4c0fff96a2bb6807963986bef",
+    "src/lib/db/repos/refusal-guards-repo.mjs": "037c71a2026e7be7baecfc328abee4181450282a3e3581e7ca898538933a678a",
+    "src/lib/db/repos/refusal-evidence-logs-repo.mjs": "1ee78bb777879b9f492f9e32af6ba09231471e5279f384c79db008b067785b83",
+    "src/lib/db/pg/pg-log-writer.mjs": "2e95a9b14ea448a9c9b3aa76061af200bd753303c77df7d9799ac6c091faa661",
+    "src/lib/gemini/routes.mjs": "77dcf9c43166fc5ccef22a2460fd7687375334a536013cb7e01eac95234159e5",
+    "src/lib/admin/request-log.mjs": "239af244264d83e7ba8d36fd81e7630819d3f288afc564d99dc4f710ec53b98d",
+    "src/lib/transport/go-worker-client.mjs": "6c59d3dd2764a144e65928d3357d197acd04ad16013a842420991ef7940aa06f",
+    "src/server.mjs": "cee27aef46ea0b45ea83f183c1795487f02c0a253a0c734cbb0a427aa7da7e85",
+    "src/lib/core/errors.mjs": "303ced0b56d84d65a4fbe7916176ce100b6488f21c34f379cd245f658f368790"
+  },
+  "overlays": [
+    "src/lib/protocol/handle-protocol.mjs",
+    "src/lib/protocol/jev-intercept.mjs",
+    "src/lib/pool/api-protocol.mjs",
+    "src/lib/admin/request-log.mjs",
+    "src/lib/transport/go-worker-client.mjs",
+    "src/server.mjs"
+  ]
+}

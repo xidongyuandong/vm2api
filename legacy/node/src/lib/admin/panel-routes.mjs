@@ -10,6 +10,7 @@ import {
   validateAnthropicRoutingPatch,
 } from '../protocol/anthropic-brand-sanitizer.mjs'
 import fs from 'node:fs'
+import { recoveryRoute, serveRecoveryPage } from './panel-recovery.mjs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
@@ -3056,6 +3057,7 @@ export function createPanelHandler(ctx) {
       return handleGeminiCragShop(req, res, url, route)
     }
 
+    if (req.method === 'GET' && p === '/api/panel/device-recovery/view') return serveRecoveryPage(res)
     if (p.startsWith('/api/panel')) {
       const delegated = req[INTEGRATION_DELEGATED] === true
       if (delegated) {
@@ -3079,6 +3081,9 @@ export function createPanelHandler(ctx) {
             }).body,
           )
         }
+      }
+      if (p === '/api/panel/device-recovery') {
+        return recoveryRoute(req, res, getPgPool(), extractPanelToken(req), readBody, json)
       }
       if (req.method === 'GET' && p === '/api/panel/me') {
         const me = mePayload(req)
@@ -11312,6 +11317,31 @@ export function createPanelHandler(ctx) {
         )
       }
 
+      if (p === '/api/panel/claude-translation' && ['GET', 'PUT', 'POST'].includes(req.method)) {
+        if (delegated || panelIdentity(req).role !== 'admin') {
+          return json(res, 403, { ok: false, error: { code: 'forbidden', message: '仅管理员可管理翻译' } })
+        }
+        res.setHeader('Cache-Control', 'no-store')
+        const service = ctx.claudeTranslation
+        if (req.method === 'GET') return json(res, 200, panel.ok(service.publicConfig()))
+        const body = await readBody(req, 32768)
+        try {
+          const result = req.method === 'PUT' ? service.save(body) : await service.preview(body)
+          return json(res, 200, panel.ok(result))
+        } catch (err) {
+          const code = /^translation_[a-z_]+$/.test(err?.code) ? err.code : 'translation_failed'
+          const message =
+            {
+              translation_key_missing: '请配置 DeepSeek API Key',
+              translation_auth: 'DeepSeek 凭证无效',
+              translation_encryption_required: '请先配置数据库加密密钥，或使用 DEEPSEEK_API_KEY',
+              translation_timeout: '翻译超时',
+              translation_invalid: '翻译结果未通过校验',
+              translation_bad_config: '请检查转换方向、回复选项、模型、计价、超时和重试参数',
+            }[code] || '翻译服务错误 (' + code + ')'
+          return json(res, 400, { ok: false, error: { code, message } })
+        }
+      }
       // GET /api/panel/routing
       if (req.method === 'GET' && p === '/api/panel/routing') {
         const routingConfig = {

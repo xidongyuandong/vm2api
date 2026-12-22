@@ -158,6 +158,7 @@ import {
 import { queryOpenaiQuota } from './lib/oauth/openai-quota.mjs'
 import { codexUserAgentOverride, normalizeCodexRouting } from './lib/protocol/codex-route.mjs'
 import { createDailySessionGate } from './lib/pool/daily-session-gate.mjs'
+import { createTranslation } from './lib/translation/translate.mjs'
 import { SettingsRepo } from './lib/db/repos/settings-repo.mjs'
 import { ApiEndpointStore } from './lib/admin/api-endpoints.mjs'
 import { ApiScheduler } from './lib/pool/api-scheduler.mjs'
@@ -1830,11 +1831,13 @@ const handleKeySelf = createKeySelfHandler({
   getUsageLogs: () => requestLog.repo,
 })
 
+const claudeTranslation = createTranslation(new SettingsRepo())
 // Issued tool calls outlive a restart, so returning long sessions keep their upstream cache prefix.
 const issuedToolReplayStore = createIssuedToolReplayStore({ dir: path.join(dataDir, 'issued-tool-replay') })
 const { handleProtocol, handleSearch, handleImages } = createHandleProtocol({
   getAttemptsRepo: () => attemptsRepo,
   issuedToolReplayStore,
+  claudeTranslation,
   // The public handler routes `/v1/messages` itself and answers in the Anthropic
   // shape. Rewriting req.url into the session path made the response carry
   // `id: "messages"` and changed the path the request log attributes.
@@ -2394,6 +2397,7 @@ const afoBackendModeStore = new AfoBackendModeStore()
 const supplierTagStore = new SupplierTagStore()
 const handlePanel = createPanelHandler({
   codexRuntimeStore,
+  claudeTranslation,
   getDb,
   getSchedulerRuntime: () => schedulerRuntime,
   get schedulerRuntime() {

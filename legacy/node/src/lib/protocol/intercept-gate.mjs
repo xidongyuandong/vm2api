@@ -16,6 +16,7 @@ import {
   classifyGeminiUpstreamUnsupported,
   classifyUpstream400,
   classifyUpstreamError,
+  clientBackgroundTemplateOf,
   DEFAULT_BAN_STEPS,
   GEMINI_429_REFUSAL_REASON,
   GEMINI_429_SESSION_BLOCK_MS,
@@ -1121,10 +1122,12 @@ export function observeUpstreamRisk({
   }
   const effectiveIdentity = resolveAuditSessionIdentity({ inbound, body, headers, identity })
   const message = JSON.parse(redactSecrets(String(rawMessage))).slice(0, 500)
+  // Non-human client background request: refused upstream is recorded for audit only, never punished.
+  const bgTemplate = clientBackgroundTemplateOf(inbound, body)
   if (isBadRequest) {
     logBag.audit_upstream_400 = true
     logBag.audit_upstream_400_message ||= message
-    if (blockSessionOn400) {
+    if (blockSessionOn400 && !bgTemplate) {
       const ban = recordUpstream400SessionBlock({
         inbound,
         body,
@@ -1196,6 +1199,11 @@ export function observeUpstreamRisk({
     ...(logBag._jevPassed ? { gate_miss: true } : {}),
     ...jevScoreDetails(logBag._jevPassScores),
   })
+  if (bgTemplate) {
+    logBag._riskBackground = bgTemplate
+    mergeLogErrorDetails(logBag, { risk_bucket: 'client_background', background_template: bgTemplate })
+    return reason
+  }
   if (!policy?.enabled) return reason
   try {
     if (fingerprint)
@@ -1232,8 +1240,9 @@ export function observeUpstreamRisk({
   return reason
 }
 
-export function refusalSessionBlockDecision(reason, classifier = null) {
+export function refusalSessionBlockDecision(reason, classifier = null, background = '') {
   if (!isUpstreamSessionBlockReason(reason)) return { block: false }
+  if (background) return { block: false, skipped: 'client_background' }
   if (classifier?.purpose === 'auto_mode_classifier') return { block: false, skipped: 'auto_mode_classifier' }
   return { block: true }
 }
@@ -1753,6 +1762,8 @@ export async function evaluateProtocolIntercept({
     })
     // Our own Jev/regex block used to be stored here and then blocked every retry.
     if (match && match.kind !== 'device' && isPolicyBlockMemory(match.row?.error_message)) match = null
+    // A cached refusal never applies to a client background template (cache may predate this rule).
+    if (match && match.kind !== 'device' && clientBackgroundTemplateOf(scan.inbound, scan.body)) match = null
     if (match) {
       const error = refusalGuardError(requestId, match, policy, refusalProvider)
       return reject({

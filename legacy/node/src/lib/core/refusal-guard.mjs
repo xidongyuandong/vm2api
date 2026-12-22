@@ -1743,7 +1743,9 @@ function refusalBlockSuffix(match, policy, provider) {
       }
       const u400Category = isUpstream400Reason(ban) ? upstream400CategoryFromReason(ban) : ''
       return {
-        message: expiresAt ? `此设备已封禁至 ${expiresAt}。` : '此设备已永久封禁。',
+        message:
+          (expiresAt ? `此设备已封禁至 ${expiresAt}。` : '此设备已永久封禁。') +
+          ' 可前往控制台「设备自助解封」(/api/panel/device-recovery/view) 查看拒答根因并自助解封。',
         standalone: true,
         details: {
           reason: 'device',
@@ -2380,4 +2382,38 @@ export function matchStoredRefusal({
   const near = repo.nearest(signature, similarity)
   if (!near) return null
   return { kind: 'similar', deviceId, fingerprint: near.fingerprint, score: near.score, row: near }
+}
+
+/**
+ * Claude Code sends non-human background requests after a reply ends (next-prompt prediction, UI action
+ * spinner, away recap). They are not user violations: an upstream refusal of one must not seed the global
+ * similarity cache, lock the root session or add a device violation, and a cached match must not punish.
+ * Only a short final user message that STARTS with a known template qualifies, so a long malicious prompt
+ * cannot borrow the exemption by quoting it.
+ */
+const CLIENT_BACKGROUND_TEMPLATES = Object.freeze([
+  ['suggestion_mode', /^\s*\[SUGGESTION MODE:\s*Suggest what the user might naturally type next/i],
+  ['action_spinner', /^\s*Describe your most recent action in 3-5 words using present tense/i],
+  ['away_recap', /^\s*The user stepped away and is coming back\.\s*Recap in under \d+ words/i],
+])
+export const CLIENT_BACKGROUND_MAX_CHARS = 2000
+
+export function clientBackgroundTemplateOf(inbound, body = inbound) {
+  const source = Array.isArray(body?.messages) ? body : inbound
+  const messages = Array.isArray(source?.messages) ? source.messages : []
+  const last = messages[messages.length - 1]
+  if (!last || last.role !== 'user') return ''
+  const texts =
+    typeof last.content === 'string'
+      ? [last.content]
+      : Array.isArray(last.content)
+        ? last.content.filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text)
+        : []
+  const total = texts.reduce((n, t) => n + t.length, 0)
+  if (!total || total > CLIENT_BACKGROUND_MAX_CHARS) return ''
+  for (const text of texts) {
+    const head = text.slice(0, 400)
+    for (const [kind, re] of CLIENT_BACKGROUND_TEMPLATES) if (re.test(head)) return kind
+  }
+  return ''
 }

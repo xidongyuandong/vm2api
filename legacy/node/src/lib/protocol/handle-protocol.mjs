@@ -1,8 +1,11 @@
+import { captureRefusal, observeFinal, observeWorker } from '../admin/recovery-evidence.mjs'
 /**
  * /v1 protocol handler. URLs, auth, and response envelopes stay with the
  * server wiring; this factory owns convert → pool → Go/Rust hop → client.
  */
 import crypto from 'node:crypto'
+import { emitTranslationSummary } from '../translation/summary.mjs'
+import { createReplyStream, translateMessage } from '../translation/reply.mjs'
 import { applyIntercept } from '../core/intercept.mjs'
 import {
   resolveStreamIdleTimeoutMs,
@@ -1519,6 +1522,7 @@ export function createHandleProtocol(deps) {
     }
     res.once('close', discardToolPrune)
     req.once('aborted', discardToolPrune)
+    let translationMeta
     logCtx._logPersister = bindResponseLogPersistence(
       res,
       () => {
@@ -1535,6 +1539,7 @@ export function createHandleProtocol(deps) {
           })
         } catch {}
         try {
+          emitTranslationSummary(logCtx, translationMeta, logBag.stream, res.writableFinished)
           const groupId = req.apiKeyRecord?.group_id ?? 1
           requestLog.finish(logCtx, {
             status: res.statusCode || 0,
@@ -2526,7 +2531,7 @@ export function createHandleProtocol(deps) {
         classifier: logBag.classifier,
         blockSessionOn400,
       })
-      const sessionBlock = refusalSessionBlockDecision(reason, logBag.classifier)
+      const sessionBlock = refusalSessionBlockDecision(reason, logBag.classifier, logBag._riskBackground)
       if (sessionBlock.skipped) logBag.risk_session_block_skipped = sessionBlock.skipped
       if (sessionBlock.block) {
         const ban = blockRefusedSession({
@@ -2858,6 +2863,61 @@ export function createHandleProtocol(deps) {
     if (inferenceBackend !== 'api') {
       ctx = applyIntercept(cfg.intercept.rules, 'before_upstream', ctx)
       if (route?.kind === 'model') ctx.body = { ...ctx.body, model: validateOfficialModel(route.target).model }
+    }
+    let translateReply
+    async function translatePublicMessage(message) {
+      const client = bindClientAbort(req, res)
+      try {
+        if (res.destroyed || req.aborted) return message
+        return await translateMessage(message, translateReply, client.signal)
+      } finally {
+        client.settle()
+      }
+    }
+    // Translate once, before persona/CRAG snapshots, cache accounting and retries.
+    // Keep the original inbound request for admission checks and session identity.
+    if (
+      deps.claudeTranslation?.enabled &&
+      platform.platform === 'anthropic' &&
+      !requestContext &&
+      !summarySession &&
+      !(req.apiKeyKind === 'master' && isHealthRealBypass(req.headers))
+    ) {
+      if (res.destroyed || req.aborted) return
+      const client = bindClientAbort(req, res)
+      try {
+        const translated = await deps.claudeTranslation.translate(ctx.body, {
+          managedKeyId: req.apiKeyKind === 'managed' ? req.apiKeyRecord?.id : undefined,
+          onMeta: (meta) => {
+            translationMeta = meta
+          },
+          inbound,
+          protocol,
+          signal: client.signal,
+        })
+        if (client.signal.aborted) return
+        translateReply = translated.reply
+        ctx = { ...ctx, body: translated.body }
+        logBag.hop_meta = { ...logBag.hop_meta, translation: translated.meta }
+      } catch (err) {
+        logBag.hop_meta = { ...logBag.hop_meta, translation: err.meta }
+        logBag.error_code = err.meta?.code || 'translation_failed'
+        logBag.error_details = { reason: err.meta?.reason || 'translation_unknown' }
+        if (client.signal.aborted) return
+        stats.errors++
+        logBag.error_message = 'Prompt translation failed. No Claude request was sent.'
+        return json(res, 503, {
+          type: 'error',
+          error: {
+            type: 'translation_error',
+            code: logBag.error_code,
+            message: logBag.error_message,
+            details: { retryable: false },
+          },
+        })
+      } finally {
+        client.settle()
+      }
     }
     if (requestContext) {
       logBag.classifier = classifierRequestSummary(inbound, ctx.body, requestContext)
@@ -3593,6 +3653,7 @@ export function createHandleProtocol(deps) {
             personaHideTokens,
             personaResponseMask,
             cacheTtl,
+            translateReply,
             onPublicLine: (line) => {
               if (!apiStreamingNoted) {
                 apiStreamingNoted = true
@@ -3777,6 +3838,7 @@ export function createHandleProtocol(deps) {
         const apiOutboundEffort = reasoningEffortOf(result.outboundBody)
         if (apiOutboundEffort) logBag.actual_reasoning_effort = apiOutboundEffort
       }
+      captureRefusal(logBag, result)
       if (result?.stopReason) logBag.stop_reason = result.stopReason
       logBag.account_id = result?.accountId || null
       logBag.final_account_id = result?.accountId || null
@@ -3836,7 +3898,8 @@ export function createHandleProtocol(deps) {
         const maskedApiBody = personaResponseMask
           ? maskPersonaResponseMessage(result.body, personaResponseMask)
           : result.body
-        const clientBody = hidePersonaUsageOnMessage(maskedApiBody, personaHideTokens, cacheTtl)
+        const visibleBody = hidePersonaUsageOnMessage(maskedApiBody, personaHideTokens, cacheTtl)
+        const clientBody = translateReply ? await translatePublicMessage(visibleBody) : visibleBody
         if (protocol === 'anthropic.messages') output = clientBody
         else if (protocol === 'openai.chat') output = fromClaudeToOpenAIChat(clientBody, inbound.model)
         else if (protocol === 'openai.completions') output = fromClaudeToOpenAICompletions(clientBody, inbound.model)
@@ -3954,6 +4017,8 @@ export function createHandleProtocol(deps) {
     // Keep the envelope separately; only the CLI send boundary owns final headers.
     // Clear each attempt so a failed retry cannot retain the previous hop's snapshot.
     const noteOutboundEnvelope = (envelope, meta = null) => {
+      const worker = observeWorker(envelope?.body, req.apiKeyRecord?.user_id)
+      logBag.recoveryBlocks = worker ? { worker } : null
       if (logCtx.capture_outbound) logBag.outbound_body = envelope?.body ?? null
       if (envelope?.body) {
         const outboundEffort = loggedReasoningEffort(envelope.body)
@@ -3988,6 +4053,9 @@ export function createHandleProtocol(deps) {
       }
     }
     const noteOutboundHeaders = (headers, extra = {}) => {
+      const final = observeFinal(extra, req.apiKeyRecord?.user_id)
+      const worker = logBag.recoveryBlocks?.worker
+      logBag.recoveryBlocks = final || worker ? { final, worker } : null
       if (!logCtx.capture_outbound) return
       logBag.outbound_headers = redactHeaders(headers)
       logBag.outbound_headers_source = 'cli_final'
@@ -5316,17 +5384,17 @@ export function createHandleProtocol(deps) {
             }
             writeChunks(claudeSSELineToResponsesEvents(line, state))
           }
-          const emitTransformedSseLine = (rawTransformedLine) => {
-            if (!personaSseMasker) {
-              emitFinalSseLine(rawTransformedLine)
-              return
-            }
-            for (const maskedLine of personaSseMasker.transformLine(rawTransformedLine)) {
-              emitFinalSseLine(maskedLine)
+          const replyStream = translateReply
+            ? createReplyStream(translateReply, clientAbort.signal, emitFinalSseLine)
+            : null
+          const emitTransformedSseLine = async (line) => {
+            for (const masked of personaSseMasker ? personaSseMasker.transformLine(line) : [line]) {
+              if (replyStream) await replyStream.push(masked)
+              else emitFinalSseLine(masked)
             }
           }
           let personaSseFlushed = false
-          const flushPersonaSseTail = () => {
+          const flushPersonaSseTail = async () => {
             if (
               personaSseFlushed ||
               terminalSseEmitted ||
@@ -5341,7 +5409,8 @@ export function createHandleProtocol(deps) {
             personaSseFlushed = true
             try {
               for (const flushedLine of personaSseMasker.flush()) {
-                emitFinalSseLine(flushedLine)
+                if (replyStream) await replyStream.push(flushedLine)
+                else emitFinalSseLine(flushedLine)
               }
             } catch {}
           }
@@ -5350,7 +5419,7 @@ export function createHandleProtocol(deps) {
             attemptStreamIdentity.callerSessionId = attemptMeta.sessionId
           }
           let slotSseFlushed = false
-          const flushSlotSseTail = () => {
+          const flushSlotSseTail = async () => {
             if (
               slotSseFlushed ||
               terminalSseEmitted ||
@@ -5368,7 +5437,7 @@ export function createHandleProtocol(deps) {
                 if (candidate?.accountId) {
                   toolIdOwners.recordSSELine(flushedLine, candidate.accountId)
                 }
-                emitTransformedSseLine(flushedLine)
+                await emitTransformedSseLine(flushedLine)
               }
             } catch {}
           }
@@ -5436,17 +5505,19 @@ export function createHandleProtocol(deps) {
                   if (candidate?.accountId) {
                     toolIdOwners.recordSSELine(line, candidate.accountId)
                   }
-                  emitTransformedSseLine(line)
+                  await emitTransformedSseLine(line)
                 }
               },
             })
-            flushSlotSseTail()
-            flushPersonaSseTail()
+            await flushSlotSseTail()
+            await flushPersonaSseTail()
+            replyStream?.flush()
             if (streamed?.ok) rememberPublic(publicStream?.completedContent(), effectiveStreamReplayScope)
             return streamed
           } finally {
-            flushSlotSseTail()
-            flushPersonaSseTail()
+            await flushSlotSseTail()
+            await flushPersonaSseTail()
+            replyStream?.flush()
             if (anthropicKeepalive) anthropicKeepalive.endAttempt()
             else keepalive.stop()
           }
@@ -5579,6 +5650,7 @@ export function createHandleProtocol(deps) {
       ? Math.max(0, result.firstByteAt - logCtx.t0)
       : (result?.firstByteMs ?? null)
     logBag.generation_ms = result?.generationMs ?? null
+    captureRefusal(logBag, result)
     logBag.stop_reason = result?.body?.stop_reason || result?.stopReason || null
     logBag.via = result?.via || 'go-worker-pool'
     if (result?.finalState === 'content_filter' || logBag.stop_reason === 'refusal') {
@@ -5675,6 +5747,17 @@ export function createHandleProtocol(deps) {
           streamErr.error_details?.root_cause ||
           result?.body?.error?.message ||
           'Stream did not reach a verified terminal state'
+        if (logBag.risk_upstream_reason && !logBag._riskBackground) {
+          const mappedCode = upstreamRiskClientError(
+            logBag.risk_upstream_reason,
+            logBag.risk_request_id,
+            logBag._riskPolicy || null,
+            logBag._riskPunishment,
+          ).body?.error?.code
+          if (mappedCode === ErrorCode.REFUSAL_GUARD || mappedCode === ErrorCode.THIRD_PARTY_CLIENT) {
+            logBag.error_code = mappedCode
+          }
+        }
         if (protocol === 'openai.responses' && !res.writableEnded) {
           const {
             code,
@@ -5767,7 +5850,8 @@ export function createHandleProtocol(deps) {
     const maskedPoolBody = personaResponseMask
       ? maskPersonaResponseMessage(result.body, personaResponseMask)
       : result.body
-    const clientBody = hidePersonaUsageOnMessage(maskedPoolBody, personaHideTokens, cacheTtl)
+    const visibleBody = hidePersonaUsageOnMessage(maskedPoolBody, personaHideTokens, cacheTtl)
+    const clientBody = translateReply ? await translatePublicMessage(visibleBody) : visibleBody
     if (protocol === 'anthropic.messages') {
       output = { ...clientBody }
       if (String(req.headers['x-kin-debug'] || '') === '1') {

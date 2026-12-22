@@ -1,0 +1,122 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "purpose",
+    "findings",
+    "missing"
+  ],
+  "properties": {
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claim",
+          "refs",
+          "counter",
+          "action",
+          "comparisons",
+          "counterRefs"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "refs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^r[0-9]+$"
+            }
+          },
+          "counter": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "comparisons": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "similarity",
+                "difference"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "E0241",
+                    "E0271",
+                    "E0728",
+                    "GH-65407",
+                    "GH-113483",
+                    "GH-66008",
+                    "GH-55638",
+                    "GH-27618",
+                    "GH-53369",
+                    "GH-95561",
+                    "E-HOTSWITCH",
+                    "E-TRAIN-DISTILL",
+                    "E-EVAL-PAIR",
+                    "E-AUTH-403",
+                    "E-AUTOTOOL-SAFEGUARD",
+                    "E-PROMPT-SUGGEST"
+                  ]
+                },
+                "similarity": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "difference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              }
+            }
+          },
+          "counterRefs": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^r[0-9]+$"
+            }
+          }
+        }
+      }
+    },
+    "missing": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      }
+    }
+  }
+}

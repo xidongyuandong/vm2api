@@ -1,0 +1,45 @@
+{
+  "version": "vm2api-data-analysis-20261210",
+  "cases": [
+    {
+      "id": "GH-53369",
+      "url": "https://github.com/anthropics/claude-code/issues/53369",
+      "stages": [
+        "gateway_refusal"
+      ],
+      "supports": [
+        "background"
+      ],
+      "checkedAt": "2026-12-10",
+      "outcome": "报告者称调整多项条件后恢复",
+      "limits": "没有隔离单一变量，无法用它确认本次触发点。"
+    },
+    {
+      "id": "GH-113483",
+      "url": "https://github.com/anthropics/claude-code/issues/113483",
+      "stages": [
+        "upstream_refusal"
+      ],
+      "supports": [
+        "background"
+      ],
+      "checkedAt": "2026-12-10",
+      "outcome": "重复工单关闭，恢复状态未知",
+      "limits": "只涉及拒答停止信号和空输出，不能证明账号状态或相同原因。"
+    },
+    {
+      "id": "GH-95561-correction",
+      "url": "https://github.com/anthropics/claude-code/issues/95561#issuecomment-5743423899",
+      "stages": [
+        "gateway_refusal",
+        "upstream_refusal"
+      ],
+      "supports": [
+        "background"
+      ],
+      "checkedAt": "2026-12-10",
+      "outcome": "报告者收回普遍误判判断",
+      "limits": "个人配置的关联只适用于该案例，不代表本次系统文本导致拒答。"
+    }
+  ]
+}
