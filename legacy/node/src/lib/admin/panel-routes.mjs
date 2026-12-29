@@ -3,6 +3,7 @@
  * envelopes are unchanged; slot start/reload go through startSlotReady.
  */
 import { setSlotDesktopEnabled, slotDesktopStatus } from '../vm/slot-desktop.mjs'
+import { filterPanelProxies, normalizeProxyQueryTerms } from './panel-proxy-filter.mjs'
 import { formatNodeKey, validateCredentialHealthRoutingPatch } from '../scheduler/scheduler-runtime.mjs'
 import { validateGeminiRoutingPatch } from '../gemini/routing-config.mjs'
 import {
@@ -11923,6 +11924,11 @@ export function createPanelHandler(ctx) {
           nodes: clusterNodesOf(ctx),
         })
         if (ident.role !== 'admin') delete snap.config.dns_primary
+        const ipFilter = String(url.searchParams.get('ip') || '').trim()
+        const queryFilter = String(url.searchParams.get('q') || '').trim()
+        if (ipFilter || queryFilter) {
+          snap.proxies = filterPanelProxies(snap.proxies, { ip: ipFilter, q: queryFilter })
+        }
         const rawLimit = url.searchParams.get('limit')
         const rawOffset = url.searchParams.get('offset')
         const hasLimit = rawLimit != null && rawLimit.trim() !== ''
@@ -12705,3 +12711,5 @@ export async function readTelemetryUploadLog(projectRoot, vm, routing = {}, opts
   const { entries } = await readTelemetryUploadLogWithStatus(projectRoot, vm, routing, opts)
   return entries
 }
+
+export { filterPanelProxies, normalizeProxyQueryTerms }

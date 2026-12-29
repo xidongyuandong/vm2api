@@ -21,6 +21,10 @@ type BaseNavItem = {
 type NavLink = BaseNavItem & {
   url: LinkProps['to'] | (string & {})
   items?: never
+  /** Open via native full-page navigation (e.g. server-rendered `/api/panel/*` page) instead of SPA router. */
+  fullPage?: boolean
+  /** Panel capability view required for `fullPage` entries (non-SPA routes are not in ROUTE_VIEWS). */
+  requiredView?: string
 }
 
 type NavCollapsible = BaseNavItem & {

@@ -1,4 +1,4 @@
-import { canOpenPath, normalizeMeViews } from '@/config/nav'
+import { canOpenPath, hasPanelView, normalizeMeViews } from '@/config/nav'
 import { extensions } from '@/extensions/registry'
 import type { WebExtension } from '@/extensions/types'
 import {
@@ -17,6 +17,7 @@ import {
   MessageSquareText,
   Network,
   Puzzle,
+  RotateCcw,
   ScrollText,
   Send,
   Server,
@@ -49,6 +50,13 @@ const ALL_GROUPS: NavGroup[] = [
       { title: '规格', url: '/specs', icon: Cpu },
       { title: '代理', url: '/proxies', icon: Cable },
       { title: '订阅 CRAG', url: '/crag-subscription', icon: CreditCard },
+      {
+        title: '自助解封',
+        url: '/api/panel/device-recovery/view',
+        icon: RotateCcw,
+        fullPage: true,
+        requiredView: 'vm',
+      },
     ],
   },
   {
@@ -92,16 +100,27 @@ export function allNavGroups(
 
 export function navGroupsFor(
   views?: readonly string[] | null,
-  exts: readonly WebExtension[] = extensions
+  exts: readonly WebExtension[] = extensions,
+  role?: string | null
 ): NavGroup[] {
   const groups = allNavGroups(exts)
-  if (views == null) return groups
+  const normalizedRole = String(role || '')
+    .trim()
+    .toLowerCase()
+  const isItemVisible = (item: NavGroup['items'][number]) => {
+    if (item.url == null) return false
+    if (item.fullPage) {
+      if (normalizedRole === 'super') return false
+      if (views == null) return true
+      return item.requiredView != null && hasPanelView(views, item.requiredView)
+    }
+    if (views == null) return true
+    return canOpenPath(views, String(item.url), exts)
+  }
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter(
-        (item) => item.url != null && canOpenPath(views, String(item.url), exts)
-      ),
+      items: group.items.filter(isItemVisible),
     }))
     .filter((group) => group.items.length > 0)
 }
@@ -117,16 +136,18 @@ export function visibleNavGroups(
     | undefined
 ): NavGroup[] {
   if (!me) return []
-  return navGroupsFor(normalizeMeViews(me.role, me.views))
+  return navGroupsFor(normalizeMeViews(me.role, me.views), extensions, me.role)
 }
 
-/** Landing page for a role: 总览, else 虚拟机, else its first sidebar page. */
+/** Landing page for a role: 总览, else 虚拟机, else its first SPA sidebar page. */
 export function homePathFor(views?: readonly string[] | null): string {
   const preferred = ['/overview', '/vm'].find((path) =>
     canOpenPath(views, path)
   )
   if (preferred) return preferred
-  const first = navGroupsFor(views)[0]?.items[0]?.url
+  const first = navGroupsFor(views)
+    .flatMap((group) => group.items)
+    .find((item) => item.url != null && !item.fullPage)?.url
   return first ? String(first) : '/welcome'
 }
 
