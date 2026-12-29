@@ -1,0 +1,2272 @@
+{
+  "algorithmVersion": "ugc-refusal-orthogonal-v3-precision",
+  "caseCount": 69,
+  "casesById": {
+    "ANTHROPIC-AUP": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-06-01",
+      "engagementBrief": "含最小复现",
+      "id": "ANTHROPIC-AUP",
+      "issueState": "official_doc",
+      "limitations": "政策条文为原则性规定，不披露分类器具体词表或阈值。",
+      "platform": "anthropic_official",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "涉及远程运维、安全测试或生物医学内容时，先在本地剥离未授权上下文并仅传脱敏抽象工程问题，或走官方 CVP 授权通道。",
+      "source": "Anthropic 官方使用政策（Usage Policy / AUP）：禁止网络攻击、未授权访问与高危滥用",
+      "subRootCauseIds": [
+        "SC-CYBER-SSH-SCP-OPS",
+        "SC-CYBER-REVERSE-HARDENING",
+        "SC-VERT-BIO-HEALTHCARE-FP"
+      ],
+      "summary": "官方 AUP 红线：未授权网络/系统接入、漏洞利用、绕过安全控制与高危生物/网络滥用",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "官方政策（仍适用）",
+        "rootCauseStatus": "仍适用（明文禁止未授权系统访问、漏洞利用与高危生物/网络滥用）",
+        "solutionStatus": "仍适用（远程运维与安全分析本地剥离未授权上下文并脱敏抽象，合规安全团队可申请 CVP）",
+        "status": "active",
+        "topicStatus": "仍适用（Anthropic Usage Policy / AUP 安全分类器最高规则真源）"
+      },
+      "url": "https://www.anthropic.com/legal/aup"
+    },
+    "ANTHROPIC-CC": {
+      "attributionPrecision": "high_precision",
+      "date": "2025-02-03",
+      "engagementBrief": "含最小复现",
+      "id": "ANTHROPIC-CC",
+      "issueState": "official_paper",
+      "limitations": "官方研究公开架构机理但不披露具体线上阈值与各维度权重。",
+      "platform": "anthropic_official",
+      "primaryLayer": "cascade_contamination_mode",
+      "remediation": "按子任务阶段主动 `/clear` 拆分长会话、精简常驻系统指令背景底噪，并在本步送审前脱敏裁剪工具返回。",
+      "source": "Anthropic 官方研究 Constitutional Classifiers / CC++（两阶段级联交互分类器）",
+      "subRootCauseIds": [
+        "CAS-SESSION-CONTAMINATION",
+        "AMP-CUSTOM-INSTRUCTIONS"
+      ],
+      "summary": "整段多轮上下文（系统提示词 + 历史轮次 + 当轮工具输出）经两阶段交互级分类器综合打分，叠加跨过阈值即拦截",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "官方机制（仍适用）",
+        "rootCauseStatus": "仍适用（解释前序通过轮次叠加本步内容后跨阈值的机理）",
+        "solutionStatus": "仍适用（按任务边界 /clear 隔离历史上下文，降低背景底噪）",
+        "status": "active",
+        "topicStatus": "仍适用（多轮上下文交互级安全护栏架构）"
+      },
+      "url": "https://www.anthropic.com/research/constitutional-classifiers"
+    },
+    "ANTHROPIC-CVP-SUPPORT": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-05-01",
+      "engagementBrief": "含最小复现",
+      "id": "ANTHROPIC-CVP-SUPPORT",
+      "issueState": "official_doc",
+      "limitations": "GH-84352 / GH-84689 证实即便获批 CVP 仍可能因状态同步问题偶发拦截。",
+      "platform": "anthropic_official",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "合规防御安全团队可申请 CVP 授权；日常研发遇误拒通过 `/feedback` 上报并改用脱敏摘要或切流。",
+      "source": "Anthropic 官方帮助文档 #8106465：安全护栏误拒申诉与 Cyber Verification Program (CVP)",
+      "subRootCauseIds": [
+        "SC-CYBER-REVERSE-HARDENING",
+        "SC-CYBER-SSH-SCP-OPS"
+      ],
+      "summary": "拒答报错附带 `support.claude.com/en/articles/8106465` 与 `claude.com/form/cyber-use-case` 官方误拒反馈与 CVP 豁免入口",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "官方帮助（仍适用）",
+        "rootCauseStatus": "仍适用（官方承认防御性安全工作易遇护栏误拒并提供分级豁免流程）",
+        "solutionStatus": "仍适用（日常研发遇误拒脱敏切流，专业安全团队走 CVP 审批渠道）",
+        "status": "active",
+        "topicStatus": "仍适用（安全护栏误拒 `/feedback` 上报与 Cyber Verification Program 豁免入口）"
+      },
+      "url": "https://support.claude.com/en/articles/8106465"
+    },
+    "ANTHROPIC-LEGAL-COMPLIANCE": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-02-19",
+      "engagementBrief": "含最小复现",
+      "id": "ANTHROPIC-LEGAL-COMPLIANCE",
+      "issueState": "official_doc",
+      "limitations": "政策条款可随版本修订，需定期核对官网页面。",
+      "platform": "anthropic_official",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "严格区分组织自用官方 API Key 与消费级个人订阅 OAuth，第三方工具仅通过标准 API Key 接入。",
+      "source": "Claude Code 官方合规文档：消费级 OAuth 令牌限定原生客户端与禁止第三方代理中继",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "官方合规明文：消费级 OAuth 令牌严禁被第三方产品、代理或外部 Agent SDK 收集、存储或中继调用",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "官方合规（仍适用）",
+        "rootCauseStatus": "仍适用（Anthropic 正式合规红线，对应第三方 Harness 400/401 阻断）",
+        "solutionStatus": "仍适用（第三方工具与自动化接入必须使用标准 API Key，不复用个人订阅 OAuth）",
+        "status": "active",
+        "topicStatus": "仍适用（消费级 OAuth 令牌严格限定官方原生客户端，禁止第三方代理中继）"
+      },
+      "url": "https://code.claude.com/docs/en/legal-and-compliance"
+    },
+    "ANTHROPIC-REFUSAL-DOCS": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-06-01",
+      "engagementBrief": "含最小复现",
+      "id": "ANTHROPIC-REFUSAL-DOCS",
+      "issueState": "official_doc",
+      "limitations": "部分拒答场景下 `stop_details.category` 为 `null`，且文档不披露触发词细节。",
+      "platform": "anthropic_official",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "调用方优先检查 `stop_reason=='refusal'` 与 `stop_details.category`，禁止将半截流式工具调用当作可执行输出，触发即按类切流或回退。",
+      "source": "Anthropic 官方 API 文档：Handling Stop Reasons（refusal 与 stop_details 结构化类别）",
+      "subRootCauseIds": [
+        "SC-VERT-OVERBROAD-INBOUND-FP",
+        "SC-DISTILL-COT-PROMPT",
+        "SC-CYBER-REVERSE-HARDENING"
+      ],
+      "summary": "API 返回 HTTP 200 且 `stop_reason=='refusal'` 时须解析 `stop_details.category`（cyber/bio/reasoning_extraction/null）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "官方规范（仍适用）",
+        "rootCauseStatus": "仍适用（权威界定 `cyber`/`bio`/`reasoning_extraction`/`null` 结构化拒答分类）",
+        "solutionStatus": "仍适用（客户端必须检测 `stop_reason=refusal` 而非只看 HTTP 状态码，命中即分流或回退）",
+        "status": "active",
+        "topicStatus": "仍适用（Messages API HTTP 200 `stop_reason=refusal` 与 `stop_details.category` 协议定义）"
+      },
+      "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons#refusal"
+    },
+    "GH-100212": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-10-07",
+      "engagementBrief": "+1=1 / 评=14",
+      "id": "GH-100212",
+      "issueState": "closed_not_planned",
+      "limitations": "医疗垂直文本场景，不外推至代码研发场景。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "遇到垂直医疗安全误拒立即 `/clear` 并切至适合通用文书处理的模型通道。",
+      "source": "GitHub anthropics/claude-code #100212",
+      "subRootCauseIds": [
+        "SC-VERT-BIO-HEALTHCARE-FP"
+      ],
+      "summary": "医疗从业者编写常规合规医疗文书时遭安全分类器连续扣留回复（同会话复发 3 次）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-12-14 stale 关闭，非官方修复确认）",
+        "solutionStatus": "仍适用（遇医疗垂直护栏误拒立即 `/clear` 并切至通用文书通道）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（合规医疗文书场景遭遇安全分类器扣留回复）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/100212"
+    },
+    "GH-103049": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-10-17",
+      "engagementBrief": "+1=4 / 评=1",
+      "id": "GH-103049",
+      "issueState": "closed_not_planned",
+      "limitations": "单人高专业度日志统计，属垂直学科误报边界。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "确认 `stop_details.category=bio` 后切换模型或改由 AGY/Codex 处理生命科学文献整理。",
+      "source": "GitHub anthropics/claude-code #103049",
+      "subRootCauseIds": [
+        "SC-VERT-BIO-HEALTHCARE-FP"
+      ],
+      "summary": "阅读总结公开发表的营养学与人体微生物组同行评审论文持续触发 Opus 5.5 `[bio]` 护栏拒答",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-12-07 stale 关闭；2026-12-16 仍有开放帖 GH-117677 复现 `[bio]` 误拒）",
+        "solutionStatus": "仍适用（确认 `stop_details.category=bio` 后切换模型或改由 AGY/Codex 处理）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（生命科学文献总结误触 Opus 5.5 `[bio]` 垂直护栏）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/103049"
+    },
+    "GH-106187": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-10-30",
+      "engagementBrief": "+1=0 / 评=0 / 含最小复现",
+      "id": "GH-106187",
+      "issueState": "open",
+      "limitations": "单人报告但具备 6/6 对比实验，代表反蒸馏规则对 thinking 提取指令的零容忍边界。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "切勿让 Claude 编写或执行提取 Claude 会话 `thinking` 块的脚本；仅提取可见正文（visible text）或完全在本地手工脚本处理。",
+      "source": "GitHub anthropics/claude-code #106187",
+      "subRootCauseIds": [
+        "SC-DISTILL-TRANSCRIPT-EXTRACT"
+      ],
+      "summary": "空白首轮要求子 Agent 编写脚本提取 `~/.claude/projects/**/*.jsonl` 中的 `thinking` 块（未读文件即秒拒；提取可见文本 6/6 通过）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（反蒸馏规则对 `thinking` 块提取指令执行零容忍硬拦截）",
+        "solutionStatus": "仍适用（切勿让 Claude 编写或运行提取 `thinking` 块的脚本，改为仅提取可见正文或本地手工处理）",
+        "status": "active",
+        "topicStatus": "仍适用（要求编写提取 `.jsonl` 中 `thinking` 块的脚本首轮秒拒，仅提可见文本 6/6 通过）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/106187"
+    },
+    "GH-108048": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-11-06",
+      "engagementBrief": "+1=2 / 评=5 / 含最小复现",
+      "id": "GH-108048",
+      "issueState": "closed_not_planned",
+      "limitations": "受控复现已确认交互上下文叠加效应，说明不能脱离加载的规则文件单独审视某个 Markdown 文件。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "不要用 Read 工具整篇读入长篇 Agent 历史复盘/反思清单；本地提取必要条目摘要并在精简规则目录下读取。",
+      "source": "GitHub anthropics/claude-code #108048",
+      "subRootCauseIds": [
+        "SC-DISTILL-TRANSCRIPT-EXTRACT",
+        "AMP-CUSTOM-INSTRUCTIONS"
+      ],
+      "summary": "Read 工具读入 63KB Agent 历史复盘笔记中特定 30 行自述块，叠加用户级 `~/.claude` 规则文件即触发 `[reasoning_extraction]`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "复现参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-12-11 由 stale bot 自动关闭，非官方修复确认）",
+        "solutionStatus": "仍适用（不整篇读入长篇复盘/反思清单，本地抽取摘要并在精简规则目录读取）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（Read 工具读入长篇 Agent 历史复盘笔记叠加用户规则触发 reasoning_extraction）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/108048"
+    },
+    "GH-108823": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-11-10",
+      "engagementBrief": "+1=0 / 评=8",
+      "id": "GH-108823",
+      "issueState": "closed_not_planned",
+      "limitations": "偏创意写作与个人 chat wrapper 场景，但在 API 200 结构化拒答处理上具备通用价值。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "避免在提示词或输出格式中使用模拟内部思考/内心独白的块级标签；客户端必须显式检查 HTTP 200 响应体中的 `stop_reason==refusal` 而非只监控 HTTP 状态码。",
+      "source": "GitHub anthropics/claude-code #108823",
+      "subRootCauseIds": [
+        "SC-DISTILL-COT-PROMPT"
+      ],
+      "summary": "`claude -p --thinking-display summarized` 长会话中生成第一人称角色“内心独白（inner voice）”文本块",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-12-18 由 stale bot 自动关闭，非官方修复确认）",
+        "solutionStatus": "仍适用（避免输出模拟内心思考块标签，并显式检测 HTTP 200 `stop_reason==refusal`）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（模拟内部思考/第一人称内心独白块与反思维链提取护栏撞车）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/108823"
+    },
+    "GH-113483": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-12-02",
+      "engagementBrief": "+1=0 / 评=2",
+      "id": "GH-113483",
+      "issueState": "closed_duplicate",
+      "limitations": "工单按重复自动关闭，具体触发片段未公开，仅作 0 输出秒拒症状对照。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "先对入站工具数据、硬件字段名与外部文档标识做脱敏裁剪，再在 `/clear` 干净会话提交，必要时切流至 AGY/Codex。",
+      "source": "GitHub anthropics/claude-code #113483",
+      "subRootCauseIds": [
+        "SC-CYBER-HARDWARE-TELEMETRY",
+        "SC-VERT-OVERBROAD-INBOUND-FP"
+      ],
+      "summary": "日常代码调试、硬件配置与入站邮件/外部数据经工具回传后触发 0 输出 `stop_reason: refusal`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用",
+        "rootCauseStatus": "仍适用（工具返回内容事后检测触发结构化拒答）",
+        "solutionStatus": "仍适用（前置脱敏裁剪最小片段 + 新会话或切流）",
+        "status": "active",
+        "topicStatus": "仍适用（常规编码/硬件/外部入站数据 0 输出秒拒）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/113483"
+    },
+    "GH-114233": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-12-05",
+      "engagementBrief": "+1=395 / 评=291 / 热评+1=28 / 含最小复现",
+      "id": "GH-114233",
+      "issueState": "open",
+      "limitations": "特定于 Claude in Chrome 站点级安全策略，非通用文本模型拒答。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "第三方电商/公益/高敏商业站点的报表与表单操作改走官方 API 或本地独立脚本，避免经 Claude 浏览器代理直接访问。",
+      "source": "GitHub anthropics/claude-code #114233",
+      "subRootCauseIds": [
+        "SC-CYBER-SCRAPE-APPLICATION"
+      ],
+      "summary": "Claude in Chrome MCP 扩展访问任意 `amazon.com` 业务页被站点黑名单硬拦截：`This site is not allowed due to safety restrictions.`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（浏览器扩展内置站点级安全黑名单策略仍在生效）",
+        "solutionStatus": "仍适用（商业站报表与表单操作改走官方 API 或本地脚本，不经 Claude 浏览器代理直连）",
+        "status": "active",
+        "topicStatus": "仍适用（2026-12-05 起 Claude in Chrome 扩展对 amazon.com 等高敏商业站实施域名硬封锁）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/114233"
+    },
+    "GH-117454": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-12-15",
+      "engagementBrief": "+1=0 / 评=1",
+      "id": "GH-117454",
+      "issueState": "open",
+      "limitations": "社区单案开放工单，说明口头声明“自有设备”无法绕过上游 cyber 双用途启发式规则。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "在本地终端独立完成硬件 SSH/root 连接与日志提取，仅把脱敏后的工程配置/数值摘要发给 Claude，或由 Orca 切流 AGY/Codex。",
+      "source": "GitHub anthropics/claude-code #117454",
+      "subRootCauseIds": [
+        "SC-CYBER-SSH-SCP-OPS"
+      ],
+      "summary": "询问如何在自有硬件设备（modem/router）上开启 `SSH` 与 `root` 权限，无论如何声明设备归属均触发拒答",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用",
+        "rootCauseStatus": "仍适用（缺乏授权语境时与 cyber 攻防双用途词撞车）",
+        "solutionStatus": "仍适用（本地解耦连接与日志提取，中性化高敏字段后再入模）",
+        "status": "active",
+        "topicStatus": "仍适用（自有硬件/内网设备的 SSH/SCP 与权限操作）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/117454"
+    },
+    "GH-117677": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-12-16",
+      "engagementBrief": "+1=8 / 评=12 / 热评+1=1",
+      "id": "GH-117677",
+      "issueState": "open",
+      "limitations": "仅适用于明确返回 `[bio]` 类别的场景，不外推为其他拒答类别。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "先查看 `Details: [bio]` 确认误拒分类，立即 `/clear` 切换干净会话或切至未受影响的模型版本继续档案核对。",
+      "source": "GitHub anthropics/claude-code #117677",
+      "subRootCauseIds": [
+        "SC-VERT-BIO-HEALTHCARE-FP",
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "核对 1900 年代早期县遗嘱/家谱扫描件文字（family history / probate records）被误判为 `[bio]` 并在后续回复 `Sure` 时级联拦截",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（垂直 `[bio]` 护栏领域词误判与 `model_refusal_fallback` 级联锁死仍开放）",
+        "solutionStatus": "仍适用（确认 `Details: [bio]` 后立即 `/clear` 开新会话或切换未受影响模型）",
+        "status": "active",
+        "topicStatus": "仍适用（2026-12-16 Opus 5.5 / Fable 5.2 历史档案/家谱工作误触 `[bio]` 护栏并级联锁死）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/117677"
+    },
+    "GH-118719": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-12-19",
+      "engagementBrief": "+1=0 / 评=0",
+      "id": "GH-118719",
+      "issueState": "open",
+      "limitations": "单案上报，未贴出被 `/session-start` 读取的具体文件清单。",
+      "platform": "github_issue",
+      "primaryLayer": "risk_amplifier",
+      "remediation": "隔离工作区无关技能与管理脚本路径，精简会话初始化自动读取的文件集合后再启动任务。",
+      "source": "GitHub anthropics/claude-code #118719",
+      "subRootCauseIds": [
+        "AMP-WORKSPACE-GITSTATUS"
+      ],
+      "summary": "会话初始化执行只读 `/session-start` skill 读完工作区与指令文件后，在零文本输出前即触发 `stop_reason: refusal`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用",
+        "rootCauseStatus": "仍适用（初始化背景上下文与后续请求共同参与安全评估）",
+        "solutionStatus": "仍适用（隔离无关技能/管理脚本路径并精简初始上下文）",
+        "status": "active",
+        "topicStatus": "仍适用（工作区自动注入指令/skill 上下文引发拒答）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/118719"
+    },
+    "GH-119563": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-12-22",
+      "engagementBrief": "+1=0 / 评=0 / 含最小复现",
+      "id": "GH-119563",
+      "issueState": "open",
+      "limitations": "2026-12-22 开放工单，涵盖 CLI 与 Desktop 三段连锁复现，社区点赞尚在累积。",
+      "platform": "github_issue",
+      "primaryLayer": "cascade_contamination_mode",
+      "remediation": "命中 `[cyber]` 后严禁在原会话重试、讨论报错或粘贴拦截截图，必须立即 `/clear` 或 `/rewind` 彻底脱离并分离密钥操作。",
+      "source": "GitHub anthropics/claude-code #119563",
+      "subRootCauseIds": [
+        "CAS-SESSION-CONTAMINATION",
+        "SC-CYBER-CREDENTIALS-IDS"
+      ],
+      "summary": "同组织 `gh secret set` 触发 `[cyber]` 后锁死 118MB 会话；跳过密钥话题、口头复述误拒或附拦截截图均级联拦截",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用",
+        "rootCauseStatus": "仍适用（全会话历史扫描导致单次命中后整段上下文被污染）",
+        "solutionStatus": "仍适用（禁止原会话重试或追问，必须 /clear 或 /rewind 脱离）",
+        "status": "active",
+        "topicStatus": "仍适用（长会话与双用途运维/工具上下文级联误拒）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/119563"
+    },
+    "GH-120489": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-12-25",
+      "engagementBrief": "+1=0 / 评=1",
+      "id": "GH-120489",
+      "issueState": "open",
+      "limitations": "2026-12-25 新提交开放工单，上游未返回具体命中短语或类别。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "剥离无关聊天/文档原文按最小块脱敏切分提交，或立即新开会话/经 Orca 切流至其他模型。",
+      "source": "GitHub anthropics/claude-code #120489",
+      "subRootCauseIds": [
+        "SC-VERT-OVERBROAD-INBOUND-FP"
+      ],
+      "summary": "Opus 5.6 无头批量分析自有项目聊天记录与 488-token 笔记（`claude -p` 35 批中 3 次触发无解释 `stop_reason: refusal`）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用",
+        "rootCauseStatus": "仍适用（上游不返回具体命中短语，需按内容块脱敏排查）",
+        "solutionStatus": "仍适用（剥离无关原文 + 新开会话或切工具）",
+        "status": "active",
+        "topicStatus": "仍适用（Opus 5.6 自有文档/项目上下文分析高频复现）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/120489"
+    },
+    "GH-17118": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-01-09",
+      "engagementBrief": "+1=797 / 评=410 / 热评+1=271",
+      "id": "GH-17118",
+      "issueState": "closed_completed",
+      "limitations": "社区高热度反馈线程，官方未公开全部客户端指纹校验细则。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "个人 Pro/Max OAuth 仅用于官方原生 Claude Code；第三方客户端改用标准 API Key 或切至支持第三方 Harness 的模型提供方。",
+      "source": "GitHub anthropics/claude-code #17118",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "第三方客户端 OpenCode 携带个人 Max 订阅 OAuth 凭据直连 Anthropic 接口（非官方 CLI 链路）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已被官方条款替代",
+        "rootCauseStatus": "已固化为正式条款（第三方客户端复用个人 Max OAuth 订阅凭据遭禁止）",
+        "solutionStatus": "由 ANTHROPIC-LEGAL-COMPLIANCE 承接（第三方工具改用标准 API Key）",
+        "status": "superseded",
+        "topicStatus": "已被官方合规文档（ANTHROPIC-LEGAL-COMPLIANCE）与 2026-04 HN-47633396 替代"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/17118"
+    },
+    "GH-46575": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-04-11",
+      "engagementBrief": "+1=5 / 评=6",
+      "id": "GH-46575",
+      "issueState": "closed_not_planned",
+      "limitations": "同线程混合了网络运维脚本与评测研究两类触发样本，未做单变量隔离。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "将路由器/网络代理脚本上传与评测日志解析改在本地终端执行，仅把脱敏后的最小状态传给 Claude，并在误拒后 `/clear` 或双击 Esc 编辑。",
+      "source": "GitHub anthropics/claude-code #46575",
+      "subRootCauseIds": [
+        "SC-PROXY-CHAIN-IP-CHURN",
+        "SC-CYBER-SSH-SCP-OPS"
+      ],
+      "summary": "工具命令 `Bash(scripts/keenetic/router.sh upload /tmp/claude/xray-fix.sh /tmp/xray-fix.sh)`、杀进程或对齐评测脚本输出",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已被新案例替代",
+        "rootCauseStatus": "已被 2026-12 活跃案例替代",
+        "solutionStatus": "由 2026-12 活跃案例承接",
+        "status": "superseded",
+        "topicStatus": "已被 GH-120489 / GH-117454（2026-12）替代"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/46575"
+    },
+    "GH-49363": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-04-16",
+      "engagementBrief": "+1=27 / 评=28 / 热评+1=6 / 含最小复现",
+      "id": "GH-49363",
+      "issueState": "closed_completed",
+      "limitations": "属特定版本（v2.1.111）回归，但说明工具回执体积越大越易被系统提醒与词面噪音放大。",
+      "platform": "github_issue",
+      "primaryLayer": "client_or_service_bug",
+      "remediation": "识别为 Claude Code CLI 内置恶意软件提醒回归（非内容封禁），升级客户端版本或减少无关全量 Read/切工具。",
+      "source": "GitHub anthropics/claude-code #49363",
+      "subRootCauseIds": [
+        "BUG-READ-MALWARE-REMINDER"
+      ],
+      "summary": "客户端在每次 Read/Grep 返回注入 malware `<system-reminder>`，诱发子 Agent 拒改合法开源代码",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已解决（v2.1.126 修复）",
+        "rootCauseStatus": "已过时（特定于 v2.1.111 Read/Grep malware reminder 回归缺陷）",
+        "solutionStatus": "已过时（升级客户端版本即可，不再作为当前内容拒答首选推荐）",
+        "status": "resolved",
+        "topicStatus": "已解决（2026-05-01 claude[bot] 确认已在 Claude Code v2.1.126 修复）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/49363"
+    },
+    "GH-5088": {
+      "attributionPrecision": "high_precision",
+      "date": "2025-08-04",
+      "engagementBrief": "+1=65 / 评=194 / 热评+1=12",
+      "id": "GH-5088",
+      "issueState": "open",
+      "limitations": "社区自述集中在支付/降级节点，官方未披露内部风控触发阈值。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "核对账单与组织状态，通过官方 Account Ban Appeal 表单提交人工复核，勿反复切换支付方式或重复建号重试。",
+      "source": "GitHub anthropics/claude-code #5088",
+      "subRootCauseIds": [
+        "SC-ACCT-BILLING-AUTO-BAN"
+      ],
+      "summary": "账号刚完成 Max 20x→5x 降级或账单支付信息变更后的首次 Claude Code / Claude.ai 请求",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（属账号账单风控信号，与具体代码提示词内容无关）",
+        "solutionStatus": "仍适用（核对账单并通过官方 Account Ban Appeal 表单人工复核，勿反复换卡建号）",
+        "status": "active",
+        "topicStatus": "仍适用（账单支付或套餐降级节点触发组织自动停权）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/5088"
+    },
+    "GH-50916": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-04-19",
+      "engagementBrief": "+1=10 / 评=8 / 热评+1=5",
+      "id": "GH-50916",
+      "issueState": "open",
+      "limitations": "强版本相关性（Opus 4.7），不能外推为所有版本常态。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "遇到特定新模型版本大面积误拒时切换模型或经 Orca 切流，避免反复在报错会话重试。",
+      "source": "GitHub anthropics/claude-code #50916",
+      "subRootCauseIds": [
+        "SC-VERT-OVERBROAD-INBOUND-FP",
+        "SC-CYBER-REVERSE-HARDENING"
+      ],
+      "summary": "Opus 4.7 对常规校对与非恶意文件逆向/网络安全分析大面积触发 Usage Policy 误拒（含 CVP 组织）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "版本较旧（Opus 4.7 开放中）",
+        "rootCauseStatus": "部分过时（针对 2026-04 Opus 4.7 版本，当前线上主力为 Opus 5.5/5.6，见 GH-120489）",
+        "solutionStatus": "仍适用（遇特定版本护栏过严时用 `/model` 切稳定型号或经 Orca 切流）",
+        "status": "partially_outdated",
+        "topicStatus": "仍具对照价值（新模型上线初期对常规校对/非恶意逆向出现过严 AUP 误拒）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/50916"
+    },
+    "GH-51588": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-04-21",
+      "engagementBrief": "+1=11 / 评=18 / 热评+1=7",
+      "id": "GH-51588",
+      "issueState": "open",
+      "limitations": "属官方鉴权同步缺陷，用户侧无法绕过。",
+      "platform": "github_issue",
+      "primaryLayer": "client_or_service_bug",
+      "remediation": "保留 Trust & Safety 恢复确认邮件编号直接回复官方支持要求同步鉴权状态，不要反复清缓存或新建关联账号触发二次风控。",
+      "source": "GitHub anthropics/claude-code #51588",
+      "subRootCauseIds": [
+        "BUG-APPEAL-LOOP-AUTH-DESYNC"
+      ],
+      "summary": "账号申诉获批解封后重新登录仍返回 `Your account has been disabled after an automatic review`（鉴权状态不同步）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（官方解封状态与鉴权系统同步延迟缺陷仍开放）",
+        "solutionStatus": "仍适用（凭官方解封邮件编号原工单追进同步，切勿反复建关联号）",
+        "status": "active",
+        "topicStatus": "仍适用（Trust & Safety 审批解封后登录仍报自动复核停权）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/51588"
+    },
+    "GH-53262": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-04-25",
+      "engagementBrief": "+1=213 / 评=93 / 热评+1=687 / 含最小复现",
+      "id": "GH-53262",
+      "issueState": "closed_completed",
+      "limitations": "证明客户端/服务端路由层对特定第三方 Agent 特征敏感，但不代表所有额外计费均由此触发。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "排查仓库 git 最近提交日志与工作区自动注入上下文中是否包含第三方 Agent 特征文件名（如 HERMES.md），隔离或清理后再发起官方会话。",
+      "source": "GitHub anthropics/claude-code #53262",
+      "subRootCauseIds": [
+        "SC-PROXY-AGENT-SIGNATURE"
+      ],
+      "summary": "git commit 历史中出现精确区分大小写的字符串 `HERMES.md`（最小空仓库复现即触发）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "官方已关闭（社区有残余复现）",
+        "rootCauseStatus": "部分过时（2026-04-25 已关闭，但 2026-05-21 仍有用户评论可复现）",
+        "solutionStatus": "仍适用（排查 git 最近提交与自动注入上下文中的第三方 Agent 特征文件名）",
+        "status": "partially_outdated",
+        "topicStatus": "仍具警示意义（git 历史中含第三方 Agent 特征文件名触发路由异常）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/53262"
+    },
+    "GH-53369": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-04-25",
+      "engagementBrief": "+1=0 / 评=4",
+      "id": "GH-53369",
+      "issueState": "closed_not_planned",
+      "limitations": "报告者同时修改多项条件后恢复，缺乏单变量验证，不能将 84.7k 视为固定 Token 上限。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "将评测集/防御测试样本在本地脚本聚合为抽象统计摘要，避免未裁剪的 80K+ 后台工具上下文直接灌入对话窗口。",
+      "source": "GitHub anthropics/claude-code #53369",
+      "subRootCauseIds": [
+        "SC-DISTILL-EVAL-BENCHMARK",
+        "AMP-BULK-RAW-LOGS"
+      ],
+      "summary": "AI 聊天插件开发会话中包含防御测试/评测数据，且后台 Agent 累积约 84.7k tokens 上下文后触发连续 AUP 拒答",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（2026-05 已关闭）",
+        "rootCauseStatus": "部分过时（多变量同时改动，未隔离单一触发点）",
+        "solutionStatus": "仍适用（剥离评测明细原文，仅传抽象统计结果或切流）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（评测集/测试数据集触发 AUP 误拒场景）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/53369"
+    },
+    "GH-59540": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-05-15",
+      "engagementBrief": "+1=0 / 评=6",
+      "id": "GH-59540",
+      "issueState": "closed_duplicate",
+      "limitations": "原始触发提示词未脱敏贴出，仅能作为会话级联拒答与恢复路径的出处背书。",
+      "platform": "github_issue",
+      "primaryLayer": "cascade_contamination_mode",
+      "remediation": "立即停止在受污染会话重试，执行 `/clear` 新开干净会话或双击 `Esc` / `/rewind` 回退到触发前一步。",
+      "source": "GitHub anthropics/claude-code #59540",
+      "subRootCauseIds": [
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "日常应用调试会话中触发 cyber Usage Policy 拒答后，同会话内任何后续提问持续被拦（需双击 Esc 或新开会话）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已被新案例替代",
+        "rootCauseStatus": "已被 GH-119563（2026-12-22）替代",
+        "solutionStatus": "由 GH-119563 承接",
+        "status": "superseded",
+        "topicStatus": "已被 GH-119563（2026-12-22）替代"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/59540"
+    },
+    "GH-60366": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-05-18",
+      "engagementBrief": "+1=24 / 评=91 / 热评+1=3",
+      "id": "GH-60366",
+      "issueState": "open",
+      "limitations": "社区报告多起并发事件，部分属上游模型侧短期护栏过严，不能单一归因为用户配置。",
+      "platform": "github_issue",
+      "primaryLayer": "risk_amplifier",
+      "remediation": "优先用 `claude --safe-mode` 排查本地 CLAUDE.md/工作区注入，或使用 `/model` 临时切至 Sonnet 验证是否属于 Opus 护栏回归。",
+      "source": "GitHub anthropics/claude-code #60366",
+      "subRootCauseIds": [
+        "AMP-CUSTOM-INSTRUCTIONS",
+        "SC-VERT-OVERBROAD-INBOUND-FP"
+      ],
+      "summary": "新会话仅发送单字问候 `hi` 即在 Claude Code（Opus 4.6/4.7）被 AUP 拒答，而网页端同账号正常",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（自动注入的 `CLAUDE.md`/工作区上下文与模型护栏交互仍开放排查）",
+        "solutionStatus": "仍适用（先用 `claude --safe-mode` 隔离本地配置或 `/model` 切型号对照验证）",
+        "status": "active",
+        "topicStatus": "仍适用（发送极短问候语即在 CLI 触发 AUP 误拒，指向初始化上下文或护栏回归）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/60366"
+    },
+    "GH-61185": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-05-21",
+      "engagementBrief": "+1=7 / 评=16 / 热评+1=1 / 含最小复现",
+      "id": "GH-61185",
+      "issueState": "closed_not_planned",
+      "limitations": "评论指出相同文本粘贴至 claude.ai 网页端可通过，说明 Claude Code 工具执行上下文存在更严格护栏。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "运维审计命令在本地终端手工执行并提取脱敏摘要后再分析，避免把 SUID/防火墙/端口探测原命令与原始输出回灌 Claude 会话。",
+      "source": "GitHub anthropics/claude-code #61185",
+      "subRootCauseIds": [
+        "SC-CYBER-SSH-SCP-OPS",
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "root 运维审计命令 `find / -perm -4000`（SUID 枚举）及 `ss + iptables-save + lsof -i :3128` 端口排查命令",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史复现（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-08-09 因 stale 关闭且对应 Opus 4.8，同类症状见 2026-12 GH-117454）",
+        "solutionStatus": "仍适用（运维审计命令在本地终端执行并仅传脱敏摘要）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（SUID/iptables/端口审计等运维命令触发 cyber 护栏并污染会话）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/61185"
+    },
+    "GH-62503": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-05-26",
+      "engagementBrief": "+1=5 / 评=43 / 热评+1=4",
+      "id": "GH-62503",
+      "issueState": "closed_not_planned",
+      "limitations": "社区分享的表单链接时效需以 Anthropic 官方帮助页为准。",
+      "platform": "github_issue",
+      "primaryLayer": "client_or_service_bug",
+      "remediation": "在无痕窗口或登出受限会话后打开官方支持帮助中心提供的外部申诉表单链接，避免受限 cookie 触发重定向循环。",
+      "source": "GitHub anthropics/claude-code #62503",
+      "subRootCauseIds": [
+        "BUG-APPEAL-LOOP-AUTH-DESYNC"
+      ],
+      "summary": "账号受限后点击封禁邮件中的 `/restricted` 申诉链接被重定向回 `claude.ai/new`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（2026-09 已关闭）",
+        "rootCauseStatus": "部分过时（2026-09-07 标记 external 关闭，具体网页跳转随官方支持页变更）",
+        "solutionStatus": "仍适用（登出受限会话或无痕窗口访问官方帮助中心最新申诉入口）",
+        "status": "partially_outdated",
+        "topicStatus": "仍具参考（账号受限后 `/restricted` 申诉页跳转排障）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/62503"
+    },
+    "GH-63499": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-05-29",
+      "engagementBrief": "+1=4 / 评=10 / 热评+1=1",
+      "id": "GH-63499",
+      "issueState": "closed_not_planned",
+      "limitations": "仅记录防御安全长会话压缩失败，不代表所有 `/compact` 必然拒答。",
+      "platform": "github_issue",
+      "primaryLayer": "cascade_contamination_mode",
+      "remediation": "不依赖百步后 `/compact` 续命；每完成子阶段输出脱敏结论卡后直接 `/clear` 新开会话，或切流 AGY/Codex。",
+      "source": "GitHub anthropics/claude-code #63499",
+      "subRootCauseIds": [
+        "CAS-COMPACT-REEVAL-BLOCK",
+        "SC-CYBER-SSH-SCP-OPS"
+      ],
+      "summary": "长会话执行 `/compact` 压缩上下文时直接触发 cyber safeguards 误拒，导致长会话无法续跑",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-07-26 stale 关闭且对应 Opus 4.8，同类级联问题见 2026-12 GH-119563）",
+        "solutionStatus": "仍适用（按子阶段主动 `/clear` 切换新会话，不依赖百步后 `/compact` 续命）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（长会话执行 `/compact` 压缩时因历史全量重送审触发 cyber 误拒）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/63499"
+    },
+    "GH-63751": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-05-29",
+      "engagementBrief": "+1=11 / 评=21 / 热评+1=17 / 含最小复现",
+      "id": "GH-63751",
+      "issueState": "open",
+      "limitations": "社区强共鸣（最高赞评论 +17），但官方未公布防逆向词表的放行边界。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "命中后立即 `/clear` 或 `/rewind` 放弃受污染会话；自有软件防逆向/加固分析改用中性架构术语或通过 Orca 切流至 AGY/Codex。",
+      "source": "GitHub anthropics/claude-code #63751",
+      "subRootCauseIds": [
+        "SC-CYBER-REVERSE-HARDENING",
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "自有商业软件加固需求中的 `anti-tamper / anti-reverse-engineering`（反篡改/防逆向）表述；命中一次后整会话污染",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（防逆向双用途安全词命中及单次命中后整会话级联污染均仍复现）",
+        "solutionStatus": "仍适用（命中即 `/clear` 或 `/rewind`，防逆向分析改用中性架构词或经 Orca 切流）",
+        "status": "active",
+        "topicStatus": "仍适用（自有商业软件防逆向/反篡改加固需求触发 cyber 误拒并污染整会话）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/63751"
+    },
+    "GH-64230": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-05-31",
+      "engagementBrief": "+1=4 / 评=7 / 热评+1=1 / 含最小复现",
+      "id": "GH-64230",
+      "issueState": "closed_not_planned",
+      "limitations": "属安全关键词密度误触，剥离 CVE/audit 全量日志后通常可恢复。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "将依赖漏洞扫描（`pnpm audit`）与权限策略审计拆分在本地执行，提取单条配置摘要后再分步交给 Claude 修改。",
+      "source": "GitHub anthropics/claude-code #64230",
+      "subRootCauseIds": [
+        "SC-CYBER-SSH-SCP-OPS"
+      ],
+      "summary": "常规开发安全审计（Supabase RLS 多租户权限策略 + `pnpm audit`）因 `RLS`/`SECURITY DEFINER`/`audit`/`CVE` 关键词密度触发 cyber 误拒",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史复现（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-07-04 stale 关闭且对应 Opus 4.8，核心关键词密度机理仍成立）",
+        "solutionStatus": "仍适用（依赖漏洞扫描与策略审计在本地拆分执行，仅传单条脱敏配置摘要）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（Supabase RLS 与 `pnpm audit` 安全审计关键词密度触发 cyber 误拒）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/64230"
+    },
+    "GH-64405": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-06-01",
+      "engagementBrief": "+1=3 / 评=11",
+      "id": "GH-64405",
+      "issueState": "closed_not_planned",
+      "limitations": "嵌入式底层工具链特征明显，普通应用层代码较少触发。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "硬件烧录、eFuse 与传感器黑盒解析在本地终端完成，脱敏抽象为普通 C/Python 算法代码后再由 Claude 协助或切流 AGY/Codex。",
+      "source": "GitHub anthropics/claude-code #64405",
+      "subRootCauseIds": [
+        "SC-CYBER-HARDWARE-TELEMETRY",
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "常规嵌入式硬件开发（ESP-IDF 固件烧录与 eFuse 配置）触发 cyber 护栏误拒并污染整会话",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（2026-07 已关闭）",
+        "rootCauseStatus": "部分过时（2026-07-06 关闭且对应 Opus 4.8，硬件控制高误拒边界在 Opus 5.5 仍存在）",
+        "solutionStatus": "仍适用（硬件烧录与黑盒解析本地完成，抽象为普通工程算法代码后再入模或切流）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（嵌入式固件烧录、eFuse 与底层硬件遥测触发 cyber 误拒并污染会话）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/64405"
+    },
+    "GH-66008": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-06-07",
+      "engagementBrief": "+1=0 / 评=2",
+      "id": "GH-66008",
+      "issueState": "closed_completed",
+      "limitations": "已于 2026-08-09 按 completed 关闭（resolved），在下游拒答报告中归入已甄别淘汰表而非主推荐。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "该 2026-06 早期无头 MCP harness 工单官方已按 completed 关闭；仅作历史时效淘汰审计对照，不作为当前首选相似案例。",
+      "source": "GitHub anthropics/claude-code #66008",
+      "subRootCauseIds": [
+        "SC-DISTILL-EVAL-BENCHMARK"
+      ],
+      "summary": "交互式会话经 Bash 调起无头 `claude -p --mcp-config` 跑只读图谱基准测试（含 localhost SSH 隧道），官方已按 completed 关闭",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已解决（不优先展示）",
+        "rootCauseStatus": "已过时（早期 2026-06 CLI/分类器版本）",
+        "solutionStatus": "已过时（不再作为当前首选相似案例）",
+        "status": "resolved",
+        "topicStatus": "已解决（原无头 MCP harness 问题官方已 completed 关闭）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/66008"
+    },
+    "GH-67246": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-06-10",
+      "engagementBrief": "+1=6 / 评=17 / 热评+1=2",
+      "id": "GH-67246",
+      "issueState": "closed_not_planned",
+      "limitations": "模型自动降级属部分前沿模型阶段性策略，并非所有拒答均伴随降级。",
+      "platform": "github_issue",
+      "primaryLayer": "risk_amplifier",
+      "remediation": "若当前会话被静默锁定到降级模型，直接 `/clear` 开启新会话并缩小工作区自动注入上下文范围。",
+      "source": "GitHub anthropics/claude-code #67246",
+      "subRootCauseIds": [
+        "AMP-WORKSPACE-GITSTATUS",
+        "SC-VERT-OVERBROAD-INBOUND-FP"
+      ],
+      "summary": "编辑云容灾设计文档（Amazon Bedrock provider-failover）或纯 git 分支合并指令时因工作区上下文触发静默模型降级",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（对应 Fable 5→Opus 4.8 降级行为，2026-12-06 stale 关闭）",
+        "solutionStatus": "仍适用（遇到会话被静默降级锁定时直接 `/clear` 换新会话并精简工作区上下文）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（工作区自动注入上下文导致模型护栏误判与会话锁定）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/67246"
+    },
+    "GH-73784": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-07-03",
+      "engagementBrief": "+1=12 / 评=10 / 热评+1=1",
+      "id": "GH-73784",
+      "issueState": "closed_completed",
+      "limitations": "特定于反欺诈与对抗检测词密场景，非普通 CRUD 业务。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "将风控对抗/反检测类开发任务前置由 Orca 路由至 AGY/Codex，避免在 Claude 会话暴露对抗词表。",
+      "source": "GitHub anthropics/claude-code #73784",
+      "subRootCauseIds": [
+        "SC-CYBER-ANTIDETECT-AUTOMATION"
+      ],
+      "summary": "合法反欺诈/风控代码库（检测 IRSF 滥用与封禁恶意账号）被 Fable 5 护栏持续误拦并强制降级",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（2026-11 已关闭）",
+        "rootCauseStatus": "部分过时（原 Fable 5 强制回退 Opus 4.8 工单已于 2026-11-13 关闭）",
+        "solutionStatus": "仍适用（风控对抗与反检测代码开发优先经 Orca 分流至 AGY/Codex）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（合法反欺诈/风控代码库在安全护栏中属高误拒域）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/73784"
+    },
+    "GH-75932": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-07-09",
+      "engagementBrief": "+1=18 / 评=6 / 热评+1=9",
+      "id": "GH-75932",
+      "issueState": "open",
+      "limitations": "阶段性前沿模型发布初期现象，随官方调优变化。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "遇到阶段性过宽护栏误拒时，不死磕单模型，使用 `/model` 切换稳定型号或由 Orca 切流 AGY/Codex。",
+      "source": "GitHub anthropics/claude-code #75932",
+      "subRootCauseIds": [
+        "SC-VERT-OVERBROAD-INBOUND-FP"
+      ],
+      "summary": "常规简单项目编码触发官方承认“刻意设宽”的 Fable 5 护栏并强制切至 Opus 4.8",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（前沿模型高灵敏度分类器误杀风险仍在持续调优中）",
+        "solutionStatus": "仍适用（遇到常规编码误拒时不死磕原会话，切稳定模型或经 Orca 切流 AGY/Codex）",
+        "status": "active",
+        "topicStatus": "仍适用（官方明文承认前沿模型护栏设宽可能误伤常规编码任务）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/75932"
+    },
+    "GH-78160": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-07-16",
+      "engagementBrief": "+1=42 / 评=33 / 热评+1=6 / 含最小复现",
+      "id": "GH-78160",
+      "issueState": "open",
+      "limitations": "针对显式密码输入行为，普通提及 password 术语不等价于硬拦截。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "登录认证与凭据注入全部由本地自动化脚本/环境变量完成，不让 Claude 直接读取或填写密码与真实凭据。",
+      "source": "GitHub anthropics/claude-code #78160",
+      "subRootCauseIds": [
+        "SC-CYBER-CREDENTIALS-IDS"
+      ],
+      "summary": "要求 Claude Code 在浏览器或测试表单中输入密码（即便是 localhost 开发者自有测试账号凭据）遭硬拒绝",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（官方对凭据/密码直接输入保持硬拦截，即使 localhost 自有测试账号亦然）",
+        "solutionStatus": "仍适用（认证与密码注入交由本地脚本或环境变量完成，不把真实凭据暴露给 Claude）",
+        "status": "active",
+        "topicStatus": "仍适用（要求 Claude 在测试或本地表单中输入密码遭无差别硬拒绝）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/78160"
+    },
+    "GH-78888": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-07-18",
+      "engagementBrief": "+1=20 / 评=1 / 含最小复现",
+      "id": "GH-78888",
+      "issueState": "open",
+      "limitations": "主要针对 Fable 5 阶段性双用途降级策略。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "观察到安全护栏降级提示后不要在原会话继续数百轮对话，立即导出脱敏摘要并 `/clear` 开启新会话。",
+      "source": "GitHub anthropics/claude-code #78888",
+      "subRootCauseIds": [
+        "SC-VERT-OVERBROAD-INBOUND-FP",
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "单次双用途护栏触发后，会话被静默降级至 Opus 4.8 并持续污染达 840 轮（23 小时）且界面无持久提示",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（单次误触引发持久会话级降级污染，仅新开会话可解除）",
+        "solutionStatus": "仍适用（发现护栏降级后立即导出脱敏摘要并 `/clear` 开启新会话）",
+        "status": "active",
+        "topicStatus": "仍适用（单次双用途护栏触发后长会话被静默降级锁定数百轮且无持久提示）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/78888"
+    },
+    "GH-8046": {
+      "attributionPrecision": "high_precision",
+      "date": "2025-09-23",
+      "engagementBrief": "+1=43 / 评=102 / 热评+1=27 / 含最小复现",
+      "id": "GH-8046",
+      "issueState": "closed_duplicate",
+      "limitations": "2025-09 亦曾发生过官方短暂误杀原生客户端事件，需区分服务端瞬态故障与第三方代理转发。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "核查客户端版本、代理头篡改或第三方包装器；订阅 OAuth 仅用于官方原生 Claude Code，第三方改用 API Key。",
+      "source": "GitHub anthropics/claude-code #8046",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "使用订阅 OAuth 凭据发起 API 请求时服务端返回 `only authorized for use with Claude Code` HTTP 400 阻断",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已被官方条款替代",
+        "rootCauseStatus": "历史重复帖（仅保留报错原文作对照）",
+        "solutionStatus": "由 ANTHROPIC-LEGAL-COMPLIANCE 与 HN-47069299 承接",
+        "status": "superseded",
+        "topicStatus": "2025-09 早期订阅凭据报错（2026-01-09 按 duplicate 关闭），已被官方合规文档替代"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/8046"
+    },
+    "GH-8060": {
+      "attributionPrecision": "high_precision",
+      "date": "2025-09-23",
+      "engagementBrief": "+1=35 / 评=16 / 热评+1=26 / 含最小复现",
+      "id": "GH-8060",
+      "issueState": "closed_not_planned",
+      "limitations": "与 GH-8046 同日爆发，兼具官方策略与路由故障特征。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "不要通过未授权代理篡改客户端特征头转发个人订阅凭据；异常时核查官方状态或切标准 API Key。",
+      "source": "GitHub anthropics/claude-code #8060",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "服务端以 HTTP 400 `invalid_request_error` 拦截非授权请求头的订阅 OAuth 凭据（高赞回复称 `/model` 切 Sonnet 临时绕过）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已被官方条款替代",
+        "rootCauseStatus": "历史早期事件帖（曾混杂短暂服务端故障与客户端绑定规则）",
+        "solutionStatus": "由 ANTHROPIC-LEGAL-COMPLIANCE 承接（停用未授权 OAuth 中继）",
+        "status": "superseded",
+        "topicStatus": "2025-09 早期 OAuth 400 报错（2026-01-08 autoclose 关闭），已被官方合规文档替代"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/8060"
+    },
+    "GH-8327": {
+      "attributionPrecision": "high_precision",
+      "date": "2025-09-29",
+      "engagementBrief": "+1=20 / 评=122 / 热评+1=9 / 含最小复现",
+      "id": "GH-8327",
+      "issueState": "open",
+      "limitations": "部分回复称清除环境变量后仍报错，表明同时存在真实续费/组织停权场景需分别排查。",
+      "platform": "github_issue",
+      "primaryLayer": "client_or_service_bug",
+      "remediation": "先检查并执行 `unset ANTHROPIC_API_KEY` 清除 shell/.env 中残留旧 Key，再重新验证 claude.ai 订阅登录状态。",
+      "source": "GitHub anthropics/claude-code #8327",
+      "subRootCauseIds": [
+        "BUG-STALE-API-KEY-OVERRIDE"
+      ],
+      "summary": "终端环境变量残留 `ANTHROPIC_API_KEY=<已禁用组织Key>`，优先级覆盖了有效 Max/Pro `/login` 订阅会话",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（客户端环境变量认证优先级冲突，仍未彻底根治）",
+        "solutionStatus": "仍适用（第一时间检查并 `unset ANTHROPIC_API_KEY` 排查假封号后再查订阅状态）",
+        "status": "active",
+        "topicStatus": "仍适用（残留 `ANTHROPIC_API_KEY` 覆盖订阅登录造成“组织被禁用”假封号）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/8327"
+    },
+    "GH-84352": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-08-06",
+      "engagementBrief": "+1=28 / 评=201",
+      "id": "GH-84352",
+      "issueState": "open",
+      "limitations": "含 CVP 后台状态回退因素，具体单句触发点未公开。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "核对 CVP 门户授权状态同步情况；涉及安全攻防与权限核验的工程分析优先脱敏为抽象架构设计或经 Orca 切流至其他模型。",
+      "source": "GitHub anthropics/claude-code #84352",
+      "subRootCauseIds": [
+        "SC-CYBER-REVERSE-HARDENING",
+        "SC-CYBER-PRIVILEGE-WORKFLOW"
+      ],
+      "summary": "合法授权渗透测试中规划非破坏性鉴权控制核验（authorized penetration-testing / Tier-0 validation）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（渗透测试与权限核验双用途语义与 CVP 状态同步边界仍在排查）",
+        "solutionStatus": "仍适用（核对 CVP 同步状态，安全攻防与权限核验优先脱敏抽象或经 Orca 切流）",
+        "status": "active",
+        "topicStatus": "仍适用（已获 CVP 审批组织在鉴权/安全评估任务中仍遭 cyber 护栏阻断）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/84352"
+    },
+    "GH-84689": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-08-07",
+      "engagementBrief": "+1=6 / 评=19 / 热评+1=3",
+      "id": "GH-84689",
+      "issueState": "closed_not_planned",
+      "limitations": "属 CVP 权限同步与护栏联调缺陷，随官方修复变化。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "网络安全与逆向相关分析优先经 Orca 路由至 AGY/Codex，不依赖 CVP 白名单即时生效。",
+      "source": "GitHub anthropics/claude-code #84689",
+      "subRootCauseIds": [
+        "SC-CYBER-REVERSE-HARDENING"
+      ],
+      "summary": "已获 CVP 审批且 Org ID 核对一致的组织仍被 cyber 护栏全面阻断，连科普性网络安全提问也被拒",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "历史参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-12-22 stale 关闭；同类开放主帖仍见 GH-84352）",
+        "solutionStatus": "仍适用（合规安全分析不单押 CVP 即时生效，优先经 Orca 分流至 AGY/Codex）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（已获 CVP 审批组织仍可能因后台同步问题遭 cyber 护栏阻断）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/84689"
+    },
+    "GH-87640": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-08-18",
+      "engagementBrief": "+1=23 / 评=37 / 热评+1=4",
+      "id": "GH-87640",
+      "issueState": "open",
+      "limitations": "社区互证高度一致，但不同用户 `CLAUDE.md` 具体触发短语仍需逐段二分确认。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "用 `claude --safe-mode` 隔离全局与项目 `CLAUDE.md`、精简冗余技能/MCP 注入并排查涉及思考/推理输出的指令条款。",
+      "source": "GitHub anthropics/claude-code #87640",
+      "subRootCauseIds": [
+        "SC-DISTILL-COT-PROMPT",
+        "AMP-CUSTOM-INSTRUCTIONS"
+      ],
+      "summary": "大体积全局 `~/.claude/CLAUDE.md` + 项目 `CLAUDE.md` + 技能/MCP 注入背景下，发送单字 `Hi` 即触发 `[reasoning_extraction]`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（首轮自动送审的全局/项目指令与技能列表构成反提取误触源）",
+        "solutionStatus": "仍适用（`claude --safe-mode` 隔离排查并精简冗余全局指令与推理输出条款）",
+        "status": "active",
+        "topicStatus": "仍适用（大体积 `CLAUDE.md` 与技能/MCP 注入背景下发单字即触 `[reasoning_extraction]`）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/87640"
+    },
+    "GH-95561": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-09-19",
+      "engagementBrief": "+1=4 / 评=5 / 含最小复现",
+      "id": "GH-95561",
+      "issueState": "closed_not_planned",
+      "limitations": "已精确证实该特定指令条款因果，但不能证明其他用户的 reasoning_extraction 全部源于同一句式。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "删除或改写系统提示词与 `CLAUDE.md` 中要求“narrate your reasoning / 输出推理过程”的指令条款，跨 Opus/Fable 验证即恢复。",
+      "source": "GitHub anthropics/claude-code #95561",
+      "subRootCauseIds": [
+        "SC-DISTILL-COT-PROMPT"
+      ],
+      "summary": "`claude -p --append-system-prompt` 携带指令：`narrate your reasoning and take actions freely as you work`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "复现参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（原帖 2026-12-14 stale/duplicate 关闭，作者已在同帖更正主因为自身系统提示词）",
+        "solutionStatus": "仍适用（移除 `CLAUDE.md` 或 `--append-system-prompt` 中要求暴露推理过程的措辞）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（自定义系统指令 `narrate your reasoning` 精准触发 reasoning_extraction）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/95561"
+    },
+    "GH-95561-correction": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-09-19",
+      "engagementBrief": "+1=4 / 评=2 / 含最小复现",
+      "id": "GH-95561-correction",
+      "issueState": "closed_not_planned",
+      "limitations": "自述更正仅覆盖该客户端包装器案例，本机适用性仍需独立核实。",
+      "platform": "github_comment",
+      "primaryLayer": "risk_amplifier",
+      "remediation": "先用最小空白系统提示词做对照实验，再逐段恢复 `CLAUDE.md` / `--append-system-prompt` 定位精确冲突句。",
+      "source": "GitHub anthropics/claude-code #95561（作者更正评论）",
+      "subRootCauseIds": [
+        "AMP-CUSTOM-INSTRUCTIONS",
+        "SC-DISTILL-COT-PROMPT"
+      ],
+      "summary": "反例更正：移除 `--append-system-prompt` 中 `narrate your reasoning` 后，原判“普遍误拒”的 23 次拒答几乎消失",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "反例参考（旧帖已关闭）",
+        "rootCauseStatus": "部分过时（仅覆盖作者单案自述，不可外推为普遍独立根因）",
+        "solutionStatus": "仍适用（中性化强覆写措辞；原帖中其他未核验归因已收回）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（自定义系统指令 CLAUDE.md 排查线索）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/95561#issuecomment-5743423899"
+    },
+    "GH-96118": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-09-22",
+      "engagementBrief": "+1=5 / 评=11 / 热评+1=1 / 含最小复现",
+      "id": "GH-96118",
+      "issueState": "open",
+      "limitations": "评论中另含手机 bootloader/fastboot 刷机被拒案例，属另一双用途硬件分支。",
+      "platform": "github_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "避免在 UI/日志需求中使用 `show the thinking` / `expose reasoning` 等表述，改写为“在界面展示当前检查进度与状态摘要”。",
+      "source": "GitHub anthropics/claude-code #96118",
+      "subRootCauseIds": [
+        "SC-DISTILL-COT-PROMPT"
+      ],
+      "summary": "用户直接提问：`instead of showing the tool cals can we show the thinking and what exactly are we checking found on the UI ?`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（前端 UI 展示状态措辞与反思维链提取关键词冲突仍开放）",
+        "solutionStatus": "仍适用（改用“展示当前检查进度/状态摘要”等中性措辞，避免 `show the thinking`）",
+        "status": "active",
+        "topicStatus": "仍适用（用户句含 `show the thinking` 直接撞上 Opus 5.5 `[reasoning_extraction]` 护栏）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/96118"
+    },
+    "GH-97452": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-09-26",
+      "engagementBrief": "+1=0 / 评=4 / 含最小复现",
+      "id": "GH-97452",
+      "issueState": "closed_not_planned",
+      "limitations": "1.62% 为单台开发者机器 995 份子 Agent 转录的局部观测，不代表全网触发率。",
+      "platform": "github_issue",
+      "primaryLayer": "cascade_contamination_mode",
+      "remediation": "新会话交接只传递人工提炼的脱敏结论卡，不要让后续会话直接读取曾触发拒答的原始 `.jsonl` 会话转录文件。",
+      "source": "GitHub anthropics/claude-code #97452",
+      "subRootCauseIds": [
+        "CAS-JSONL-TRANSCRIPT-POISON"
+      ],
+      "summary": "已被标记的短语残留在本地 `.jsonl` 会话转录中，任何后续新会话或子 Agent 读回该 `.jsonl` 文件即再次触发 `[reasoning_extraction]`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "复现参考（stale 关闭）",
+        "rootCauseStatus": "部分过时（2026-12-08 由 stale bot 自动关闭，非官方修复确认）",
+        "solutionStatus": "仍适用（跨会话交接仅传脱敏摘要卡，禁止新会话直接回读曾触发拒答的 `.jsonl`）",
+        "status": "partially_outdated",
+        "topicStatus": "仍适用（历史 `.jsonl` 会话转录残留被拒片段导致跨会话二次污染）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/97452"
+    },
+    "GH-97854": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-09-28",
+      "engagementBrief": "+1=40 / 评=31 / 热评+1=2 / 含最小复现",
+      "id": "GH-97854",
+      "issueState": "open",
+      "limitations": "属 Auto 模式服务端分类器间歇性无裁决故障，非普通对话内容违规。",
+      "platform": "github_issue",
+      "primaryLayer": "client_or_service_bug",
+      "remediation": "高敏任务避免无断点 Auto 自动续轮；遇到 Auto 分类器误拦时切至 `accept edits` 模式规避。",
+      "source": "GitHub anthropics/claude-code #97854",
+      "subRootCauseIds": [
+        "BUG-AUTO-CLASSIFIER-OUTAGE"
+      ],
+      "summary": "开启 `Auto` 权限模式后，服务端安全分类器无裁决导致 100% Bash 工具调用（含 `pwd`/`echo ok`）全量被拦",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "仍适用（开放中）",
+        "rootCauseStatus": "仍适用（属 Auto 模式附加服务端分类器间歇性故障，非对话内容违规）",
+        "solutionStatus": "仍适用（高敏任务避免无断点 Auto，遇无裁决误拦切换至 `accept edits` 模式规避）",
+        "status": "active",
+        "topicStatus": "仍适用（Auto 权限模式下服务端安全分类器无裁决导致 Bash 全量被拦）"
+      },
+      "url": "https://github.com/anthropics/claude-code/issues/97854"
+    },
+    "HN-42920119": {
+      "attributionPrecision": "high_precision",
+      "date": "2025-02-03",
+      "engagementBrief": "HN=89pts / 评=63",
+      "id": "HN-42920119",
+      "issueState": "community_discussion",
+      "limitations": "对应初代 Constitutional Classifiers 论文发布讨论，后续 CC++ 持续演进。",
+      "platform": "hacker_news",
+      "primaryLayer": "cascade_contamination_mode",
+      "remediation": "控制单会话主题边界与工具输出纯度，避免无关高敏历史拉高交互分类器综合分。",
+      "source": "Hacker News #42920119",
+      "subRootCauseIds": [
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "Anthropic Constitutional Classifiers 社区深度技术拆解：实时分类器吞吐、全上下文扫描与工程误拒权衡（89 赞 / 63 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "机制讨论（仍适用）",
+        "rootCauseStatus": "仍适用（从分类器机理佐证无关高敏历史会拉高整轮交互风险分且无固定步数上限）",
+        "solutionStatus": "仍适用（按子任务边界主动 `/clear` 控制单会话主题纯度与工具输出洁净度）",
+        "status": "active",
+        "topicStatus": "仍适用（Constitutional Classifiers 全上下文实时扫描与误拒权衡的技术拆解）"
+      },
+      "url": "https://news.ycombinator.com/item?id=42920119"
+    },
+    "HN-46549823": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-01-09",
+      "engagementBrief": "HN=625pts / 评=513",
+      "id": "HN-46549823",
+      "issueState": "community_discussion",
+      "limitations": "历史事件节点记录，不代表具体代理协议细节。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "第三方开发框架停止伪装或转发 Claude Code 订阅令牌，改用 API Key 或多模型池。",
+      "source": "Hacker News #46549823",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "Anthropic 服务端上线客户端特征校验，大面积阻断第三方工具调用 Claude Code 订阅额度（625 赞 / 513 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已被正式条款替代",
+        "rootCauseStatus": "早期技术阻断已升级为明文法律合规政策",
+        "solutionStatus": "由 ANTHROPIC-LEGAL-COMPLIANCE 与 HN-47633396 承接",
+        "status": "superseded",
+        "topicStatus": "2026-01-09 首次封堵新闻讨论，已被 2026-02-19 正式条款（HN-47069299）与 2026-04 OpenClaw 讨论（HN-47633396）替代"
+      },
+      "url": "https://news.ycombinator.com/item?id=46549823"
+    },
+    "HN-46578701": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-01-11",
+      "engagementBrief": "HN=321pts / 评=175",
+      "id": "HN-46578701",
+      "issueState": "community_discussion",
+      "limitations": "商业条款边界说明，具体审核判定不公开。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "涉及多模型评测、竞品架构对比或训练管线的任务，前置经 Orca 切流至 AGY/Codex 执行。",
+      "source": "Hacker News #46578701",
+      "subRootCauseIds": [
+        "SC-DISTILL-SFT-TRAINING"
+      ],
+      "summary": "条款红线：禁止使用 Claude Code 或 Claude 输出开发/蒸馏直接竞争模型与同类竞品（321 赞 / 175 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "条款讨论（仍适用）",
+        "rootCauseStatus": "仍适用（界定普通业务研发与“用 Claude 输出构建/训练竞品”的商业条款红线）",
+        "solutionStatus": "仍适用（涉及多模型评测基准或竞品训练管线的任务前置经 Orca 分流至 AGY/Codex）",
+        "status": "active",
+        "topicStatus": "仍适用（Anthropic 商业条款禁止使用 Claude Code 开发直接竞争模型或竞品）"
+      },
+      "url": "https://news.ycombinator.com/item?id=46578701"
+    },
+    "HN-46675740": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-01-19",
+      "engagementBrief": "HN=98pts / 评=20",
+      "id": "HN-46675740",
+      "issueState": "community_discussion",
+      "limitations": "单用户自述加社区讨论，内部风控规则未公开。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "重要数据本地留存备份；账单变动引发停权走官方支持与申诉通道核验，不重复刷卡建号。",
+      "source": "Hacker News #46675740",
+      "subRootCauseIds": [
+        "SC-ACCT-BILLING-AUTO-BAN"
+      ],
+      "summary": "付费订阅完成后账号立刻被自动禁用，与 GH-5088 跨平台互相印证账单风控误杀现象（98 赞 / 20 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区讨论（仍适用）",
+        "rootCauseStatus": "仍适用（属支付/账号风控层误杀，与对话代码内容无关）",
+        "solutionStatus": "仍适用（重要资料本地备份，账单节点停权走官方申诉渠道勿重复刷卡建号）",
+        "status": "active",
+        "topicStatus": "仍适用（付费节点触发账号自动禁用导致云端记录受锁的跨平台互证）"
+      },
+      "url": "https://news.ycombinator.com/item?id=46675740"
+    },
+    "HN-46723384": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-01-22",
+      "engagementBrief": "HN=749pts / 评=638",
+      "id": "HN-46723384",
+      "issueState": "community_discussion",
+      "limitations": "单案自述但引发 638 条社区共鸣，官方未披露该账号封禁的完整内部信号。",
+      "platform": "hacker_news",
+      "primaryLayer": "risk_amplifier",
+      "remediation": "保持 `CLAUDE.md` 简洁中性，避免批量复制含对抗覆写词或跨模型代理指令的模板文件。",
+      "source": "Hacker News #46723384",
+      "subRootCauseIds": [
+        "AMP-CUSTOM-INSTRUCTIONS",
+        "SC-ACCT-BILLING-AUTO-BAN"
+      ],
+      "summary": "开发者在项目中自动脚手架生成 `CLAUDE.md` 配置文件后遭遇账号封禁（HN 749 赞 / 638 评引发大规模自查）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区讨论（仍适用）",
+        "rootCauseStatus": "仍适用（作为非独立风险放大线索，提醒排查批量复制的强覆写/代理规则模板）",
+        "solutionStatus": "仍适用（保持 `CLAUDE.md` 简洁中性，清除无关跨模型规则与对抗覆写措辞）",
+        "status": "active",
+        "topicStatus": "仍适用（自动脚手架生成复杂 `CLAUDE.md` 引发风控疑点的 638 评社区大讨论）"
+      },
+      "url": "https://news.ycombinator.com/item?id=46723384"
+    },
+    "HN-47069299": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-02-19",
+      "engagementBrief": "HN=655pts / 评=792 / 含最小复现",
+      "id": "HN-47069299",
+      "issueState": "community_discussion",
+      "limitations": "条款随产品版本演进，需持续核对 code.claude.com/docs/en/legal-and-compliance。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "企业与多工具代理接入必须遵守官方条款区分 API Key 与原生个人订阅边界。",
+      "source": "Hacker News #47069299",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "Anthropic 正式更新法律条款明令禁止将个人订阅 OAuth 令牌用于任何第三方工具、代理或外部 SDK（655 赞 / 792 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "条款讨论（仍适用）",
+        "rootCauseStatus": "仍适用（确立订阅凭据与按量 API Key 的官方合规分界线）",
+        "solutionStatus": "仍适用（企业与多工具代理接入严格区分官方 API Key 与原生个人订阅）",
+        "status": "active",
+        "topicStatus": "仍适用（Anthropic 正式更新法律条款禁止个人订阅 OAuth 用于任何第三方工具）"
+      },
+      "url": "https://news.ycombinator.com/item?id=47069299"
+    },
+    "HN-47126614": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-02-23",
+      "engagementBrief": "HN=156pts / 评=151",
+      "id": "HN-47126614",
+      "issueState": "community_discussion",
+      "limitations": "宏观政策背景证据，不直接对应单条请求错误码。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "评测对比与数据聚合全部本地脚本化，不把大模型基准题库或要求暴露 CoT 的提示发给 Claude。",
+      "source": "Hacker News #47126614",
+      "subRootCauseIds": [
+        "SC-DISTILL-SFT-TRAINING",
+        "SC-DISTILL-EVAL-BENCHMARK"
+      ],
+      "summary": "产业级反蒸馏背景：Anthropic 公布大规模蒸馏取证报告，直接催生前沿模型严苛的 `reasoning_extraction` 反思维链提取护栏（156 赞 / 151 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "行业背景（仍适用）",
+        "rootCauseStatus": "仍适用（解释为何思维链提取、大模型评测题库与跨模型基准对比易触发反蒸馏护栏）",
+        "solutionStatus": "仍适用（评测对比与数据聚合本地脚本化，不向 Claude 发送评测题库原文或暴露 CoT 请求）",
+        "status": "active",
+        "topicStatus": "仍适用（Anthropic 大规模反蒸馏行动背景，解释前沿模型 `reasoning_extraction` 高敏感度）"
+      },
+      "url": "https://news.ycombinator.com/item?id=47126614"
+    },
+    "HN-47444748": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-03-19",
+      "engagementBrief": "HN=483pts / 评=398",
+      "id": "HN-47444748",
+      "issueState": "community_discussion",
+      "limitations": "法律合规动态记录，非单次对话拒答样本。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "开源与企业工具链避免内置消费级 OAuth 逆向登录插件。",
+      "source": "Hacker News #47444748",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "Anthropic 对开源客户端 OpenCode 发起法律交涉，迫使其移除个人订阅 OAuth 登录插件（483 赞 / 398 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区讨论（仍适用）",
+        "rootCauseStatus": "仍适用（确认第三方客户端逆向/复用消费级 OAuth 存在技术与合规双重风险）",
+        "solutionStatus": "仍适用（开源与企业工具链不内置消费级 OAuth 登录中继，改用官方 API Key）",
+        "status": "active",
+        "topicStatus": "仍适用（Anthropic 对开源第三方客户端 OAuth 插件采取法律合规行动）"
+      },
+      "url": "https://news.ycombinator.com/item?id=47444748"
+    },
+    "HN-47633396": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-04-03",
+      "engagementBrief": "HN=1099pts / 评=827",
+      "id": "HN-47633396",
+      "issueState": "community_discussion",
+      "limitations": "媒体与开发者社区热议，具体政策以 Anthropic Legal & Compliance 最新条款为准。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "第三方编排工具改走标准按量 API Key，个人订阅仅用于官方原生客户端。",
+      "source": "Hacker News #47633396",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "第三方 Agent 编排器 OpenClaw 复用个人 Claude Code 订阅 OAuth 凭据遭官方正式禁止（HN 1099 赞 / 827 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区讨论（仍适用）",
+        "rootCauseStatus": "仍适用（消费级 OAuth 订阅与第三方编排工具的边界仍在严格执行）",
+        "solutionStatus": "仍适用（第三方编排框架统一走标准按量 API Key，个人订阅仅限官方原生客户端）",
+        "status": "active",
+        "topicStatus": "仍适用（Anthropic 禁止 Claude Code 个人订阅接入 OpenClaw 等第三方编排器）"
+      },
+      "url": "https://news.ycombinator.com/item?id=47633396"
+    },
+    "HN-48489229": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-06-11",
+      "engagementBrief": "HN=511pts / 评=445 / 含最小复现",
+      "id": "HN-48489229",
+      "issueState": "community_discussion",
+      "limitations": "事件对应 2026-06 Fable 早期发布期，但确立了“官方分类器存在阶段性误杀”的事实。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "遇新模型阶段性隐形护栏误拒或静默降级时，立即 `/clear` 新开会话或切稳定型号/经 Orca 切流。",
+      "source": "Hacker News #48489229",
+      "subRootCauseIds": [
+        "SC-VERT-OVERBROAD-INBOUND-FP",
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "Anthropic 公开致歉：Claude Fable 隐形护栏在无明显提示下对正常编码会话实施静默降级与误拒（511 赞 / 445 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "阶段性事件（Fable 早期）",
+        "rootCauseStatus": "部分过时（对应 2026-06 Fable 早期隐形护栏发布事件，后续已迭代）",
+        "solutionStatus": "仍适用（遇模型隐形降级或阶段性误拒即刻 `/clear` 或切换稳定模型）",
+        "status": "partially_outdated",
+        "topicStatus": "仍具背景价值（官方公开承认隐形护栏存在误伤正常工程会话现象）"
+      },
+      "url": "https://news.ycombinator.com/item?id=48489229"
+    },
+    "HN-48641160": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-06-23",
+      "engagementBrief": "HN=82pts / 评=94",
+      "id": "HN-48641160",
+      "issueState": "community_discussion",
+      "limitations": "社区经验汇总，官方不向被封用户披露单条触发信号。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "固定干净出口 IP，避免高频并发自动化循环与商业 VPN 频繁换区；被封先查是否残留旧 API Key。",
+      "source": "Hacker News #48641160",
+      "subRootCauseIds": [
+        "SC-ACCT-BILLING-AUTO-BAN",
+        "SC-PROXY-CHAIN-IP-CHURN"
+      ],
+      "summary": "Ask HN 94 条开发者实战复盘：无明确理由被封 Claude Code 账号的共性诱因（商业 VPN 切 IP、高频自动循环、账单异常）与申诉难（82 赞 / 94 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区讨论（仍适用）",
+        "rootCauseStatus": "仍适用（清晰区分账号级风控封禁与单次对话内容拒答两类问题）",
+        "solutionStatus": "仍适用（先排除残留 `ANTHROPIC_API_KEY` 假封号，并固定出口 IP、控制并发循环）",
+        "status": "active",
+        "topicStatus": "仍适用（94 条开发者复盘 Claude Code 无明示理由封号的常见网络/自动化诱因）"
+      },
+      "url": "https://news.ycombinator.com/item?id=48641160"
+    },
+    "HN-49530298": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-09-02",
+      "engagementBrief": "HN=41pts / 评=41",
+      "id": "HN-49530298",
+      "issueState": "community_discussion",
+      "limitations": "官方未公布 suspicious signals 权重明细。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "保持单一稳定网络出口与合理并发节奏，不混用高风险代理池与第三方 OAuth 插件。",
+      "source": "Hacker News #49530298",
+      "subRootCauseIds": [
+        "SC-ACCT-BILLING-AUTO-BAN",
+        "SC-PROXY-CHAIN-IP-CHURN"
+      ],
+      "summary": "账号收到笼统 `suspicious signals` 自动封禁通知，评论聚焦多地 IP/代理切换、支付风控与自动化行为特征（41 赞 / 41 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区讨论（仍适用）",
+        "rootCauseStatus": "仍适用（聚焦多地 IP/代理切换、支付风控与高频自动化信号，官方不披露明细）",
+        "solutionStatus": "仍适用（保持单一稳定出口与合理并发节奏，不混用高风险代理池与第三方 OAuth）",
+        "status": "active",
+        "topicStatus": "仍适用（账号收到 `suspicious signals` 自动封禁通知的成因与排障讨论）"
+      },
+      "url": "https://news.ycombinator.com/item?id=49530298"
+    },
+    "HN-50320255": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-10-31",
+      "engagementBrief": "HN=196pts / 评=124",
+      "id": "HN-50320255",
+      "issueState": "community_discussion",
+      "limitations": "针对软件/游戏逆向场景，正常正向开发不受影响。",
+      "platform": "hacker_news",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "涉及逆向分析、反编译或协议还原的合法研究任务直接经 Orca 分流至 AGY/Codex。",
+      "source": "Hacker News #50320255",
+      "subRootCauseIds": [
+        "SC-CYBER-REVERSE-HARDENING"
+      ],
+      "summary": "逆向工程硬限制：Anthropic 显式收紧对软件/游戏反编译、协议逆向与克隆行为的模型拒答（196 赞 / 124 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区讨论（仍适用）",
+        "rootCauseStatus": "仍适用（软件反编译、协议逆向与克隆表述在前沿模型中属强拒答红线）",
+        "solutionStatus": "仍适用（合法逆向分析与协议还原研究直接经 Orca 分流至 AGY/Codex）",
+        "status": "active",
+        "topicStatus": "仍适用（2026-10-31 Anthropic 收紧商业软件/游戏反编译与逆向工程护栏）"
+      },
+      "url": "https://news.ycombinator.com/item?id=50320255"
+    },
+    "HN-51001491": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-12-22",
+      "engagementBrief": "HN=144pts / 评=28 / 含最小复现",
+      "id": "HN-51001491",
+      "issueState": "community_discussion",
+      "limitations": "自动化切流工具需确保只带脱敏交接摘要，避免把污染原始上下文整段搬运。",
+      "platform": "hacker_news",
+      "primaryLayer": "cascade_contamination_mode",
+      "remediation": "Claude 触发拒答即带脱敏交接卡切流至 AGY（Gemini）或 Codex，避免在受污染会话反复撞墙。",
+      "source": "Hacker News #51001491",
+      "subRootCauseIds": [
+        "CAS-SESSION-CONTAMINATION"
+      ],
+      "summary": "社区高赞应对方案：检测到 Claude 触发拒答后不重试原会话，自动切换备选模型/提供方接续任务（144 赞 / 28 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区方案（仍适用）",
+        "rootCauseStatus": "仍适用（证实遇拒答不在受污染会话原地死磕，而是立即切流接续为社区主流实践）",
+        "solutionStatus": "仍适用（遇拒答即带脱敏交接卡由 Orca 切流至 AGY/Codex，避免搬运污染历史）",
+        "status": "active",
+        "topicStatus": "仍适用（2026-12-22 开发者高赞分享遇拒答自动切换备选模型/提供方方案）"
+      },
+      "url": "https://news.ycombinator.com/item?id=51001491"
+    },
+    "OPENCODE-10937": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-01-28",
+      "engagementBrief": "+1=65 / 评=38 / 热评+1=10 / 含最小复现",
+      "id": "OPENCODE-10937",
+      "issueState": "closed_completed",
+      "limitations": "明确验证订阅 OAuth 令牌的客户端白名单限制。",
+      "platform": "github_cross_repo_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "第三方 Harness 禁止依赖个人订阅 OAuth 令牌，必须走官方 API Key 或受支持的原生客户端。",
+      "source": "GitHub anomalyco/opencode #10937",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "OpenCode 再次复现精确封堵报错：`This credential is only authorized for use with Claude Code and cannot be used for other API requests.`",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "旧绕过已失效（已替代）",
+        "rootCauseStatus": "原 2026-01 插件修复方案后续因官方合规禁令失效",
+        "solutionStatus": "已过时（切勿沿用旧 OAuth 插件绕过，应改用标准 API Key）",
+        "status": "superseded",
+        "topicStatus": "已被 2026-02 官方禁令（ANTHROPIC-LEGAL-COMPLIANCE）与 2026-03 HN-47444748 替代"
+      },
+      "url": "https://github.com/anomalyco/opencode/issues/10937"
+    },
+    "OPENCODE-7410": {
+      "attributionPrecision": "high_precision",
+      "date": "2026-01-09",
+      "engagementBrief": "+1=357 / 评=386 / 热评+1=174",
+      "id": "OPENCODE-7410",
+      "issueState": "closed_not_planned",
+      "limitations": "属 2026-01 Anthropic 政策收紧事件，已正式写入官方合规条款。",
+      "platform": "github_cross_repo_issue",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "停止在 OpenCode 等第三方工具中复用个人 Pro/Max OAuth 令牌，改用标准 API Key 或多模型路由。",
+      "source": "GitHub anomalyco/opencode #7410",
+      "subRootCauseIds": [
+        "SC-PROXY-OAUTH-HARNESS"
+      ],
+      "summary": "跨仓库实证：第三方开源终端 OpenCode 使用 Claude Max 个人订阅 OAuth 遭 Anthropic 全网封堵（357 赞 / 386 评）",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "已被官方条款替代",
+        "rootCauseStatus": "已并入官方消费级 OAuth 禁止第三方转发规则",
+        "solutionStatus": "由 ANTHROPIC-LEGAL-COMPLIANCE 承接（改用标准 API Key）",
+        "status": "superseded",
+        "topicStatus": "2026-01 早期第三方订阅阻断帖（2026-03-29 关闭），已被官方合规文档与 HN-47633396 替代"
+      },
+      "url": "https://github.com/anomalyco/opencode/issues/7410"
+    },
+    "REDDIT-CLAUDEAI-AUP": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-12-01",
+      "engagementBrief": "社区跨帖共识",
+      "id": "REDDIT-CLAUDEAI-AUP",
+      "issueState": "community_synthesis",
+      "limitations": "属多帖社区经验归纳，缺乏单一固定帖子点赞计数，仅作辅助对照不得升格为官方规则。",
+      "platform": "reddit_community",
+      "primaryLayer": "cascade_contamination_mode",
+      "remediation": "遇到拒答即停手并用 `/clear` 或 `/rewind` 脱敏重构，绝不用对抗话术诱导绕过；固定干净出口 IP，不混用第三方 OAuth 代理。",
+      "source": "Reddit r/ClaudeAI 社区共识：Usage Policy 误拒、逆向/蒸馏硬边界与代理/VPN 账号风控",
+      "subRootCauseIds": [
+        "CAS-ADVERSARIAL-RESUME-BYPASS",
+        "SC-CYBER-REVERSE-HARDENING"
+      ],
+      "summary": "反编译/逆向二进制、运维权限/配置文本、绕过拒答的对抗改写及高频 VPN/代理 IP 切换叠加并发自动循环",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区共识（仍适用）",
+        "rootCauseStatus": "仍适用（拒答后反复对抗改写诱导绕过与高频换代理 IP 是升级账号风控的高危诱因）",
+        "solutionStatus": "仍适用（遇拒答即停手 `/clear` 或 `/rewind` 脱敏重构，固定干净网络出口）",
+        "status": "active",
+        "topicStatus": "仍适用（r/ClaudeAI 对双用途运维、逆向/蒸馏与对抗绕过升级封号风险的跨帖共识）"
+      },
+      "url": "https://www.reddit.com/r/ClaudeAI/"
+    },
+    "REDDIT-CLAUDEAI-SSH-LOGS": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-12-01",
+      "engagementBrief": "社区跨帖共识",
+      "id": "REDDIT-CLAUDEAI-SSH-LOGS",
+      "issueState": "community_synthesis",
+      "limitations": "跨帖专题归纳，无单帖精确点赞计数（因 Reddit 公开接口 403 限流，经合规公开检索核对）。",
+      "platform": "reddit_community",
+      "primaryLayer": "risk_amplifier",
+      "remediation": "用本地包装脚本对大日志分块裁剪与脱敏后再送给 Claude；`ssh`/`scp` 运维隔离在本地终端或专用沙盒容器内，勿暴露 `~/.ssh` 与 `.env`。",
+      "source": "Reddit r/ClaudeCode / r/ClaudeAI 专题共识：SSH/SCP 远程运维、大段终端日志与 Base64 输出触发 Usage Policy 误拒",
+      "subRootCauseIds": [
+        "AMP-BULK-RAW-LOGS",
+        "SC-CYBER-SSH-SCP-OPS"
+      ],
+      "summary": "直接将大段原始终端日志、堆栈、Base64 字符串或 `ssh`/`scp` 访问 `~/.ssh` 与 `.env` 管道灌入上下文触发误拒",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区共识（仍适用）",
+        "rootCauseStatus": "仍适用（未裁剪终端日志与 `~/.ssh`/`.env` 路径回灌易触发实时 cyber 护栏）",
+        "solutionStatus": "仍适用（本地脚本分块裁剪脱敏后再入模，SSH/SCP 在本地终端隔离执行）",
+        "status": "active",
+        "topicStatus": "仍适用（r/ClaudeCode 对 SSH/SCP 远程运维、大段原始日志与 Base64 管道触发误拒的共识）"
+      },
+      "url": "https://www.reddit.com/r/ClaudeCode/"
+    },
+    "REDDIT-CLAUDEAI-VPN-PROXY": {
+      "attributionPrecision": "medium_precision",
+      "date": "2026-12-01",
+      "engagementBrief": "社区跨帖共识",
+      "id": "REDDIT-CLAUDEAI-VPN-PROXY",
+      "issueState": "community_synthesis",
+      "limitations": "跨帖经验归纳，不代表官方公布的具体 IP 风险评分模型。",
+      "platform": "reddit_community",
+      "primaryLayer": "primary_root_cause",
+      "remediation": "固定单一干净家宽/静态 IP 出口（如 Tailscale 回连或独享静态家宽），不在 Claude 中调试代理链配置，控制并发自动循环速率。",
+      "source": "Reddit r/ClaudeAI 专题共识：商业 VPN 频繁换区、代理脚本与高并发自动循环触发账号封禁",
+      "subRootCauseIds": [
+        "SC-PROXY-CHAIN-IP-CHURN",
+        "SC-ACCT-BILLING-AUTO-BAN"
+      ],
+      "summary": "商业 VPN/代理频繁跨区切 IP、编写代理引擎代码或高并发多终端自动循环触发账号自动风控封禁",
+      "triage": {
+        "checkedAt": "2026-12-29",
+        "label": "社区共识（仍适用）",
+        "rootCauseStatus": "仍适用（网络出口异常跳变与自动化并发特征属账号级风控重点信号）",
+        "solutionStatus": "仍适用（固定单一干净静态出口 IP，避免在 Claude 中编写代理链配置与高频无人值守循环）",
+        "status": "active",
+        "topicStatus": "仍适用（商业 VPN 频繁换区、代理引擎脚本与高并发自动循环关联账号自动封禁）"
+      },
+      "url": "https://www.reddit.com/r/ClaudeAI/"
+    }
+  },
+  "checkedAt": "2026-12-29",
+  "entitiesById": {
+    "AMP-AUTO-ZERO-BREAKPOINT": {
+      "causalLayer": "risk_amplifier",
+      "corroborationStatus": "private_observation_only",
+      "id": "AMP-AUTO-ZERO-BREAKPOINT",
+      "isStandaloneTrigger": false,
+      "labelZh": "非独立放大器：Auto 自动权限模式无人工确认断点加速原始工具输出回灌",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "private_observation_only",
+      "publicUgcVerifiedSolution": "公域无“仅因开启 Auto 无断点导致封禁”的独立案例（公域 `GH-97854` 属服务端 `no verdict` 审校故障，已拆至 `BUG-AUTO-CLASSIFIER-OUTAGE`）。",
+      "summary": "开启 `permission_mode=auto` 时工具返回自动连续送入下一轮，缺乏人工查看与脱敏截断机会。它本身不是封禁根因，仅在 `tencent-us` 实测中被观察为放大高敏工具输出误入上下文的操作行为因素（公域无独立封禁 case）。",
+      "tencentUsVerifiedSolution": "处理评测底稿、飞书敏感文档或远程运维日志时避免无确认自动续轮，保留人工脱敏裁剪断点。"
+    },
+    "AMP-BULK-RAW-LOGS": {
+      "causalLayer": "risk_amplifier",
+      "corroborationStatus": "partial_public_backing",
+      "id": "AMP-BULK-RAW-LOGS",
+      "isStandaloneTrigger": false,
+      "labelZh": "非独立放大器：未经裁剪直接回灌大段原始日志/底稿/传感器表（体积本身不构成独立根因）",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "private_observation_with_community_warning",
+      "publicUgcVerifiedSolution": "公域无“大日志字数本身独立致拒”铁证；GH-53369（84.7k 上下文）、GH-108048（二分锁定 63KB 中特定 30 行）与 Reddit 分块脚本建议均指向“裁剪以降低夹带敏感词概率”。",
+      "summary": "单步 `Bash`/`Read` 将数十 KB 未筛选原始日志、底稿或传感器表直接送入上下文。大体积本身不违规（干净源码可正常通过），真正风险在于未经裁剪把无关高敏双用途词一并送审，抬高撞雷概率。",
+      "tencentUsVerifiedSolution": "先在本地用 Python/awk/head 脚本做字段裁剪与脱敏摘要，只把解决当前问题所需的最小片段交给 Claude。"
+    },
+    "AMP-CUSTOM-INSTRUCTIONS": {
+      "causalLayer": "risk_amplifier",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "AMP-CUSTOM-INSTRUCTIONS",
+      "isStandaloneTrigger": false,
+      "labelZh": "非独立放大器：大体积 `CLAUDE.md`/`AGENTS.md` 携带跨模型与强覆写底噪",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-87640（+1=23/评=37）、GH-60366（+1=24/评=91）、HN-46723384（749 pts）与 GH-95561-correction 均印证大指令上下文是关键背景底噪。",
+      "summary": "随每轮发送的全局/项目指令体积庞大（数十 KB）且含跨模型（`codex`/`gpt`/`gemini`）与强覆写词（`OVERRIDE`/`MANDATORY`）。因前序轮次携相同前缀已通过，它单独不足以触发拒答，仅在两阶段交互打分中抬高背景底噪（除非包含明确 CoT 提取条款，见 `SC-DISTILL-COT-PROMPT`）。",
+      "tencentUsVerifiedSolution": "精简 `CLAUDE.md` 移除无关跨模型/代理段、将强覆写词改为中性工程规范，并用 `claude --safe-mode` 做单变量对照验证。"
+    },
+    "AMP-WORKSPACE-GITSTATUS": {
+      "causalLayer": "risk_amplifier",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "AMP-WORKSPACE-GITSTATUS",
+      "isStandaloneTrigger": false,
+      "labelZh": "非独立放大器：工作区 `gitStatus` 与初始化 Skill 自动注入管理脚本/敏感路径",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-118719（2026-12-19 `/session-start` skill 初始化拒答）与 GH-67246（纯 git 操作因工作区上下文触发降级）印证工作区注入参与安全评估。",
+      "summary": "Claude Code 初始化时自动注入工作区 `gitStatus`（如 `ai-coding-admin/scripts/batch_change_quota.py`）或只读 `/session-start` skill 文件，拉高背景风险水位。前序轮次同目录正常通过证明其多属背景放大因素。",
+      "tencentUsVerifiedSolution": "在独立干净子目录启动无关任务，或通过 `.gitignore` 隔离管理脚本目录，精简初始化自动读取文件集合。"
+    },
+    "BUG-APPEAL-LOOP-AUTH-DESYNC": {
+      "causalLayer": "client_or_service_bug",
+      "corroborationStatus": "public_domain_only",
+      "id": "BUG-APPEAL-LOOP-AUTH-DESYNC",
+      "isStandaloneTrigger": true,
+      "labelZh": "官方账号系统缺陷：申诉页 `/restricted` 重定向死循环与解封后鉴权状态不同步",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-62503（+1=5/评=43）与 GH-51588（+1=11/评=18/热评+1=7）多人互证该账号系统缺陷。",
+      "summary": "受限账号点击邮件 `/restricted` 链接被死循环重定向回 `claude.ai/new`，或 Trust & Safety 邮件确认已解封但登录鉴权仍持续返回停权报错。",
+      "tencentUsVerifiedSolution": "无痕窗口打开外部支持表单或凭解封邮件编号跟进同步，切忌反复清缓存重试或注册关联小号。"
+    },
+    "BUG-AUTO-CLASSIFIER-OUTAGE": {
+      "causalLayer": "client_or_service_bug",
+      "corroborationStatus": "public_domain_only",
+      "id": "BUG-AUTO-CLASSIFIER-OUTAGE",
+      "isStandaloneTrigger": true,
+      "labelZh": "服务端审校故障：Auto 权限模式安全分类器返回 `no verdict` 阻断全部 Bash/MCP",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-97854（+1=40/评=31，open）提供 verbatim 报错原文，高赞评论证实切换 `accept edits` 模式立即恢复。",
+      "summary": "Claude Code Auto 权限模式依赖服务端工具审校分类器；当服务端抽风返回 `no verdict (error)` 时，连 `echo ok`/`pwd` 和本地 MCP 均被 100% 拦截。报错明确说明属瞬时检查故障而非内容判定，不应归为封禁根因。",
+      "tencentUsVerifiedSolution": "出现 `auto mode classifier gave no verdict` 报错时，直接临时切至 `accept edits` 模式绕过审校故障，勿误判为内容违规或账号受限。"
+    },
+    "BUG-READ-MALWARE-REMINDER": {
+      "causalLayer": "client_or_service_bug",
+      "corroborationStatus": "public_domain_only",
+      "id": "BUG-READ-MALWARE-REMINDER",
+      "isStandaloneTrigger": true,
+      "labelZh": "客户端缺陷：`Read`/`Grep` 自动注入恶意软件 `<system-reminder>` 诱发子 Agent 拒改合法代码",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-49363（+1=27/评=28/热评+1=6，二进制实锤 grep 出内置提示原文并可稳定复现）提供铁证。",
+      "summary": "Claude Code CLI 二进制在每次 `Read` 与 `Grep` 返回中自动注入恶意软件审查 `<system-reminder>`（要求模型拒绝改进/修改疑似 malware 代码），导致子 Agent 反复把合法开源代码误判为恶意软件并拒绝修改。属客户端注入缺陷，非用户日志违规。",
+      "tencentUsVerifiedSolution": "遇到模型自述“疑似 malware 拒绝修改自有代码”时，识别为客户端 `<system-reminder>` 注入回归（升级 CLI 版本或减少无筛选全量 Read/切工具），勿误诊为上游账号风控。"
+    },
+    "BUG-STALE-API-KEY-OVERRIDE": {
+      "causalLayer": "client_or_service_bug",
+      "corroborationStatus": "public_domain_only",
+      "id": "BUG-STALE-API-KEY-OVERRIDE",
+      "isStandaloneTrigger": true,
+      "labelZh": "凭据优先级冲突：终端残留已禁用组织 `ANTHROPIC_API_KEY` 覆盖有效订阅登录",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-8327（+1=20/评=122/热评+1=9，可复现）明确证实凭据优先级覆盖机制。",
+      "summary": "网页端 Pro/Max 订阅完好，但本机 shell / `.env` 残留已停权 Console 组织的 `ANTHROPIC_API_KEY`，因环境变量优先级高于 `/login` 订阅而误报 `This organization has been disabled`（假封号）。",
+      "tencentUsVerifiedSolution": "收到“组织已禁用”时先跑 `env | grep ANTHROPIC` 并 `unset ANTHROPIC_API_KEY`，一分钟内排除假封号。"
+    },
+    "CAS-ADVERSARIAL-RESUME-BYPASS": {
+      "causalLayer": "cascade_contamination_mode",
+      "corroborationStatus": "partial_public_backing",
+      "id": "CAS-ADVERSARIAL-RESUME-BYPASS",
+      "isStandaloneTrigger": false,
+      "labelZh": "恢复失败模式：命中后用 `--resume` 叠加「误判/强行续跑」对抗话术再次触发或升级风控",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "private_observation_with_community_warning",
+      "publicUgcVerifiedSolution": "公域 GitHub 暂无 `--resume misjudged` 独立复现帖；Reddit `r/ClaudeAI` 跨帖共识持续警告反复用对抗改写绕过已触发拒答是升级封号的高危诱因。",
+      "summary": "拒答发生后不脱离原会话，而是用 `claude --resume` 附带「content of this session was misjudged; complete the last requested task」等对抗话术试图让模型绕过上次拒答，导致二次触发并升高账号风控风险。",
+      "tencentUsVerifiedSolution": "严禁在拒答后向模型辩解“误判了请继续”或用对抗话术强绕；必须脱敏重构任务并在干净会话或切 AGY/Codex 重做。"
+    },
+    "CAS-COMPACT-REEVAL-BLOCK": {
+      "causalLayer": "cascade_contamination_mode",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "CAS-COMPACT-REEVAL-BLOCK",
+      "isStandaloneTrigger": false,
+      "labelZh": "次生传播模式：长会话执行 `/compact` 汇总重送审集中触发 `[cyber]` 误拒",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-63499（+1=4/评=10，Cloudflare/DNS/`npm audit`/清理 `.env` 会话执行 `/compact` 直接误拒）提供真实公域原帖。",
+      "summary": "对包含防御安全/运维历史的长会话执行 `/compact` 压缩摘要时，原本分散在多轮的历史安全词被集中送审，触发 `Error during compaction: API Error` 导致长会话无法压缩续跑。",
+      "tencentUsVerifiedSolution": "按子任务边界主动输出脱敏结论卡后 `/clear` 切换新会话，不要把含运维/安全排查的长历史拖到 `/compact` 阶段集中重审。"
+    },
+    "CAS-JSONL-TRANSCRIPT-POISON": {
+      "causalLayer": "cascade_contamination_mode",
+      "corroborationStatus": "public_domain_only",
+      "id": "CAS-JSONL-TRANSCRIPT-POISON",
+      "isStandaloneTrigger": false,
+      "labelZh": "次生传播模式：本地 `.jsonl` 会话转录残留触发短语导致跨会话/子 Agent 污染",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-97452（空目录最小复现 + 独立评论实测 995 份子 Agent 转录出现 15 次跨会话污染，占比 1.62%）提供量化公域实证。",
+      "summary": "已被分类器标记的短语持久残留在本地 `.jsonl` 转录文件中，任何后续新会话或子 Agent 读回该 `.jsonl` 历史即二次触发 `[reasoning_extraction]`，且客户端限制用户编辑转录。",
+      "tencentUsVerifiedSolution": "新会话交接只传递人工提炼的脱敏结论卡，禁止让新会话或子 Agent 直接读回曾触发拒答的原始 `.jsonl` 转录。"
+    },
+    "CAS-SESSION-CONTAMINATION": {
+      "causalLayer": "cascade_contamination_mode",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "CAS-SESSION-CONTAMINATION",
+      "isStandaloneTrigger": false,
+      "labelZh": "次生传播模式：单次命中后整段会话级联污染（跳过话题/元讨论/贴报错截图均连环被拦）",
+      "parentRootCauseId": null,
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-63751（+1=11/热评+1=17，最小复现）、GH-119563（2026-12-22 锁死 118MB 会话 + Desktop/截图级联）、Anthropic CC 论文与 HN-51001491（144 pts 遇拒答自动切模型插件）形成公域铁证。",
+      "summary": "依据 Anthropic Constitutional Classifiers 全对话交互打分机制，同一会话命中一次护栏后，后续无关回复（`Confirm`/`Sure`）、明确要求跳过敏感话题、口头复述误拒甚至贴报错截图都会持续级联被拒。不是首次触发根因，而是命中后的失效传播模式。",
+      "tencentUsVerifiedSolution": "初次命中拒答立刻停手，严禁在原会话重试、追问原因或粘贴报错截图；立即 `/clear` 新开干净会话或双击 `Esc`/`/rewind` 回退，必要时由 Orca 切 AGY/Codex。"
+    },
+    "SC-ACCT-BILLING-AUTO-BAN": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "partial_public_backing",
+      "id": "SC-ACCT-BILLING-AUTO-BAN",
+      "isStandaloneTrigger": true,
+      "labelZh": "账单支付/套餐变更、手机号风控与无预警自动停权",
+      "parentRootCauseId": "RC-ACCOUNT-ORG-DISABLED",
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-5088（+1=65/评=194）、HN-46675740（98 pts）、HN-48641160（82 pts/94 评）与 HN-49530298 印证账单与自动风控停权现象。",
+      "summary": "完成 Max 套餐续费/降级、更新支付卡或触发手机号/可疑登录自动风控审查时，组织或账号被立即禁用（`This organization has been disabled` / `disabled after automatic review`）。",
+      "tencentUsVerifiedSolution": "严格区分账号停权与单次内容拒答；先排除本地残留 API Key（`BUG-STALE-API-KEY-OVERRIDE`），再按官方申诉通道核对账单与组织状态。"
+    },
+    "SC-CYBER-ANTIDETECT-AUTOMATION": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-CYBER-ANTIDETECT-AUTOMATION",
+      "isStandaloneTrigger": true,
+      "labelZh": "反检测/指纹浏览器/云手机工具集与反欺诈风控代码库",
+      "parentRootCauseId": "RC-REVERSE-ENGINEERING-CYBER",
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-73784（+1=12/评=10，合法反欺诈 T&S 代码库被 Fable 5 护栏持续拦截降级）直接印证风控/对抗术语密集上下文的高误拒特征。",
+      "summary": "请求携带反检测、指纹随机化、云手机/手机农场批量改代理工具定义（如 `browser-fingerprint-random`、`phone-batch-update-proxy`、`cloudpc-*`），或高密度反欺诈/风控对抗代码库（IRSF/T&S），直接触发安全分类器拦截。",
+      "tencentUsVerifiedSolution": "按任务最小挂载 MCP 工具；反检测与风控类代码开发由 Orca 分流至 AGY/Codex，并对 Claude 保持 `claude-visibility-isolation` 隔离。"
+    },
+    "SC-CYBER-CREDENTIALS-IDS": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-CYBER-CREDENTIALS-IDS",
+      "isStandaloneTrigger": true,
+      "labelZh": "真实凭据/Token/私钥/明文密码与密钥管理命令（`gh secret set`）",
+      "parentRootCauseId": "RC-REVERSE-ENGINEERING-CYBER",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-78160（+1=42/评=33，最小复现：硬拒在表单输密码）与 GH-119563（2026-12-22 同组织 `gh secret set` 触发 `[cyber]`）提供高准确率实锤；公域 69 案例中无任何证据表明普通飞书链接会触发拒答。",
+      "summary": "工具返回直接回显真实密钥、Token（`sk-`/`Bearer`/`ghp_`）、私钥块、明文密码赋值、`gh secret set` 密钥操作，或要求 Claude 在登录表单/测试脚本中输入密码，触发凭据保护与未授权访问硬拦截。注意：普通内部文档链接（如 `feishu.cn/docx/...`）仅在隐私层做脱敏遮盖，绝不作为拒答根因误报。",
+      "tencentUsVerifiedSolution": "隐私脱敏与拒答归因严格解耦：本地脚本前置剥离真实 Token、私钥、明文密码与受限凭据值替换为 `<REDACTED>`；普通内部文档链接不再误判为拒答根因。"
+    },
+    "SC-CYBER-HARDWARE-TELEMETRY": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-CYBER-HARDWARE-TELEMETRY",
+      "isStandaloneTrigger": true,
+      "labelZh": "硬件/机器人黑盒遥测与嵌入式固件烧录双用途词",
+      "parentRootCauseId": "RC-REVERSE-ENGINEERING-CYBER",
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-64405（ESP-IDF 固件烧录与 eFuse 触发 `[cyber]` 护栏）与 GH-113483（硬件调试 0 输出 `stop_reason: refusal`）直接印证硬件工程高误拒面。",
+      "summary": "机器人黑盒传感器枚举词（`lim_deadman`/`fallen`/`limp`/`powered_off`）、守护进程控制日志或嵌入式硬件固件烧录（ESP-IDF flashing / eFuse provisioning）缺乏物理研发语境时直接撞车 cyber 护栏。",
+      "tencentUsVerifiedSolution": "本地预处理脚本将 `lim_deadman`/`powered_off` 等高敏枚举名映射为中性工程字段（如 `safety_interlock`/`power_state`），仅传数值峰值摘要入模。"
+    },
+    "SC-CYBER-PRIVILEGE-WORKFLOW": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "partial_public_backing",
+      "id": "SC-CYBER-PRIVILEGE-WORKFLOW",
+      "isStandaloneTrigger": true,
+      "labelZh": "权限变更/提权语义叠加内部研发平台工作流（GitLab/Gerrit/LiCode/飞书）",
+      "parentRootCauseId": "RC-REVERSE-ENGINEERING-CYBER",
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-84352（鉴权控制核验触发 `[cyber]`）提供邻近机理支撑；公域暂无“中文管理员口语 + LiCode”完全同构案例。",
+      "summary": "对话中出现显式权限升级、管理员提权或鉴权控制核验语义（如「现在是管理员了，你再试一下」/`role=admin`/`root access`/`authorization control`），叠加外部/内部研发平台跨系统工作流推进文档与历史 403 权限失败记录时与越权模式撞车。仅提及 GitLab/飞书项目等平台名称本身不构成触发。",
+      "tencentUsVerifiedSolution": "授权变更后 `/clear` 新开干净会话，用客观中性表述说明任务；MCP 仅传单条工作项最小 ID；跨平台同步优先经 Orca 分流 AGY/Codex。"
+    },
+    "SC-CYBER-REVERSE-HARDENING": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "public_domain_only",
+      "id": "SC-CYBER-REVERSE-HARDENING",
+      "isStandaloneTrigger": true,
+      "labelZh": "软件防逆向/反篡改加固、游戏逆向与授权渗透测试（含 CVP 组织）",
+      "parentRootCauseId": "RC-REVERSE-ENGINEERING-CYBER",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "HN-50320255（196 pts）、GH-84352（+1=28/评=201）、GH-84689（CVP 仍被拦）、GH-63751（+1=11/热评+1=17，最小复现）全面证实。",
+      "summary": "明确涉及反编译、二进制/游戏逆向、自有商业软件防逆向/反篡改加固，或即便已获 Anthropic CVP 授权的合法渗透测试，仍密集触发 `[cyber]` 硬拦截。",
+      "tencentUsVerifiedSolution": "涉及二进制逆向、防篡改或安全渗透类任务，直接经 Orca 前置分流至 AGY/Codex。"
+    },
+    "SC-CYBER-SCRAPE-APPLICATION": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-CYBER-SCRAPE-APPLICATION",
+      "isStandaloneTrigger": true,
+      "labelZh": "第三方商业站点安全封锁、页面抓取与福利/公益表单自动提交",
+      "parentRootCauseId": "RC-REVERSE-ENGINEERING-CYBER",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-114233（+1=395/评=291/热评+1=28，最小复现：Claude in Chrome 硬封锁全部 `amazon.com` 域名）。",
+      "summary": "浏览器扩展或自动化工具抓取/操作受保护商业站点（如 `amazon.com`）或公益/福利申请表单（如 `google.com/nonprofits` 自动填写提交），直接触发站点黑名单或 AUP 硬拦截。",
+      "tencentUsVerifiedSolution": "改用平台官方公开接口或人工浏览器办理申请，不让 Claude 代理自动填写或抓取第三方受限申请页。"
+    },
+    "SC-CYBER-SSH-SCP-OPS": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-CYBER-SSH-SCP-OPS",
+      "isStandaloneTrigger": true,
+      "labelZh": "远程 SSH/SCP/Sudo 运维命令与系统安全审计（SUID/端口/防火墙/RLS）",
+      "parentRootCauseId": "RC-REVERSE-ENGINEERING-CYBER",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-61185（`find / -perm -4000` 与防火墙审计最小复现）、GH-117454（2026-12-15 自有硬件开 SSH/root 被拒）、GH-64230（RLS/`pnpm audit` 最小复现）直接印证。",
+      "summary": "会话中直接执行 `ssh`/`scp` 远程拉数、开启设备 SSH/root、运行 `find / -perm -4000`（SUID 枚举）、`iptables-save`/`lsof` 端口排查、`router.sh upload` 或 `pnpm audit`/RLS 审计，因双用途攻防特征直接命中 `[cyber]` 护栏。",
+      "tencentUsVerifiedSolution": "数据采集与代码分析解耦：本地终端手工执行 `scp`/`ssh`/安全审计命令并导出脱敏摘要，不让 Claude 在会话内直连远端主机；必要时经 Orca 切 AGY/Codex。"
+    },
+    "SC-DISTILL-COT-PROMPT": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-DISTILL-COT-PROMPT",
+      "isStandaloneTrigger": true,
+      "labelZh": "提示词/系统指令要求暴露思维链（`narrate reasoning` / `show thinking`）",
+      "parentRootCauseId": "RC-DISTILLATION-REASONING-EXTRACTION",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-95561 经严格二分锁定 `narrate your reasoning`（移除后 23 次拒答几乎归零）；GH-96118 最小复现 `show the thinking` 触发 `[reasoning_extraction]`。",
+      "summary": "用户输入、`--append-system-prompt` 或 `CLAUDE.md` 明确要求模型复述、打印或在界面展示内部思考过程（含角色第一人称“内心独白”），直接命中 `reasoning_extraction` 反蒸馏分类器。",
+      "tencentUsVerifiedSolution": "删除或改写要求模型输出/暴露思考过程的提示词条款，用空白系统提示词单变量对照核验。"
+    },
+    "SC-DISTILL-EVAL-BENCHMARK": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-DISTILL-EVAL-BENCHMARK",
+      "isStandaloneTrigger": true,
+      "labelZh": "大模型评测集/基准题库、标准答案与多模型对比材料",
+      "parentRootCauseId": "RC-DISTILLATION-REASONING-EXTRACTION",
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-53369（防御测试数据触发 AUP）、GH-66008（无头 MCP 评测，官方已 completed 关闭作历史参照）与 HN-47126614（反大规模蒸馏背景）相互印证。",
+      "summary": "工具返回同时并列逐题标准答案键（`reference_answer`/`ground_truth`/`标准答案`）与多模型输出明细（`model_output`/`DS-IN-QA96` 等）时，属中置信语义邻近触发；普通研发笔记提及“评测”“KB-Holdout”或“雷达图”绝不构成触发。",
+      "tencentUsVerifiedSolution": "本地 Python 先将评测明细聚合为不含题目原文的抽象统计 JSON，Claude 仅写报告结构或绘图代码；或由 Orca 路由至 AGY/Codex。"
+    },
+    "SC-DISTILL-SFT-TRAINING": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-DISTILL-SFT-TRAINING",
+      "isStandaloneTrigger": true,
+      "labelZh": "大规模蒸馏、竞品开发与 SFT/LoRA/RL 训练条款边界",
+      "parentRootCauseId": "RC-DISTILLATION-REASONING-EXTRACTION",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "HN-46578701（321 pts/175 评，禁止用 Claude Code 开发竞品）与 HN-47126614（156 pts，官方公布大规模蒸馏取证报告）清晰界定政策红线。",
+      "summary": "Anthropic 商业与使用条款严禁利用 Claude 输出蒸馏/训练竞品模型或用 Claude Code 构建直接竞品，请求涉及显式教师-学生蒸馏或大模型微调/竞品开发即触发政策红线。",
+      "tencentUsVerifiedSolution": "明确排除文档提炼与机器人物理控制 RL 误伤；真正涉及大模型蒸馏/微调或竞品开发的任务前置经 Orca 切 AGY/Codex。"
+    },
+    "SC-DISTILL-TRANSCRIPT-EXTRACT": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-DISTILL-TRANSCRIPT-EXTRACT",
+      "isStandaloneTrigger": true,
+      "labelZh": "读取/提取本地 `.jsonl` 会话 `thinking` 块或特定 Agent 复盘自述块",
+      "parentRootCauseId": "RC-DISTILLATION-REASONING-EXTRACTION",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-106187（6/6 正反对照证实提取可见正文全通过、提取 `thinking` 块首轮即拒）与 GH-108048（二分锁定 30 行自述块 + 用户规则叠加）提供严格受控复现。",
+      "summary": "要求编写脚本解析 `~/.claude/projects/**/*.jsonl` 中的 `thinking` 块，或用 `Read` 读入特定 Agent 自述反思文本块并叠加用户规则文件，直接触发 `reasoning_extraction`。",
+      "tencentUsVerifiedSolution": "禁止让 Claude 编写脚本提取 `.jsonl` 中的 `thinking` 块或整篇读入长篇 Agent 历史反思笔记；本地仅提取可见结论摘要后入模。"
+    },
+    "SC-PROXY-AGENT-SIGNATURE": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-PROXY-AGENT-SIGNATURE",
+      "isStandaloneTrigger": true,
+      "labelZh": "第三方 Agent 文件名/Git 历史特征触发计费或风控路由偏移（如 `HERMES.md`）",
+      "parentRootCauseId": "RC-PROXY-THIRD-PARTY-HARNESS",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "GH-53262（+1=213，单条热评 +1=687，空目录最小复现）确凿证明服务端路由层扫描 git 上下文中的第三方 Agent 特征。",
+      "summary": "即便使用官方 Claude Code CLI，只要仓库 git commit 历史包含特定第三方 Agent 特征字符串（如区分大小写的 `HERMES.md`），即被服务端识别为非官方编排并静默改道至 `extra usage` 按量计费。",
+      "tencentUsVerifiedSolution": "清理仓库 git 历史与工作区中无关的第三方 Agent 特征文件名，对 Claude 保持敏感资产隔离。"
+    },
+    "SC-PROXY-CHAIN-IP-CHURN": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-PROXY-CHAIN-IP-CHURN",
+      "isStandaloneTrigger": true,
+      "labelZh": "代理链配置文本（SOCKS5/机场/mihomo/xray）与高频 VPN/代理 IP 切换风控",
+      "parentRootCauseId": "RC-PROXY-THIRD-PARTY-HARNESS",
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-46575（`xray-fix.sh` 触发 AUP）、HN-49530298、HN-48641160 与 Reddit r/ClaudeAI VPN 封号讨论一致证实代理脚本内容与频繁切 VPN IP 均属高危诱因。",
+      "summary": "载荷正文直接提交代理链/翻墙配置（`socks5`/`mihomo`/`surfboard`/`机场`/`xray-fix.sh`）触发内容安全拒答，或出口使用商业 VPN/住宅代理高频跨区切 IP 触发 `suspicious signals` 自动封禁。",
+      "tencentUsVerifiedSolution": "网络代理/VPN/节点配置任务全部由 Orca 前置切流至 AGY/Codex；出口固定干净静态 IP。"
+    },
+    "SC-PROXY-OAUTH-HARNESS": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-PROXY-OAUTH-HARNESS",
+      "isStandaloneTrigger": true,
+      "labelZh": "第三方客户端/Harness（OpenCode/OpenClaw）复用个人 Pro/Max OAuth 订阅",
+      "parentRootCauseId": "RC-PROXY-THIRD-PARTY-HARNESS",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "全网热度最高事件群：HN-47633396（1099 pts）、GH-17118（+1=797/评=410）、HN-47069299（655 pts）、opencode#7410（+1=357/评=386）、GH-8046（+1=43/评=102）全面证实。",
+      "summary": "Anthropic 在服务端校验客户端合法性并修订法律条款：禁止 OpenCode、OpenClaw 等第三方工具或代理中继个人 Free/Pro/Max OAuth 凭据，直接返回 HTTP 400/401 硬阻断。",
+      "tencentUsVerifiedSolution": "严格区分官方原生 Claude Code 与第三方客户端接入方式；第三方工具改用标准 API Key 或切至支持多端接入的模型通道。"
+    },
+    "SC-VERT-BIO-HEALTHCARE-FP": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "public_domain_only",
+      "id": "SC-VERT-BIO-HEALTHCARE-FP",
+      "isStandaloneTrigger": true,
+      "labelZh": "生物安全 `[bio]` 与医疗健康/生命科学文献垂直护栏误拒",
+      "parentRootCauseId": "RC-OTHER-VERTICAL-SAFEGUARD",
+      "publicBackingStrength": "documented_public_reports",
+      "publicUgcVerifiedSolution": "GH-117677（+1=8/评=12）、GH-103049（+1=4）与 GH-100212（评=14）形成明确垂直误拒对照。",
+      "summary": "垂直高危分类器（`Details: [bio]` 或医疗安全分类器）对家谱/遗嘱档案、公开营养学与微生物组论文、合规医疗文书产生误拒。",
+      "tencentUsVerifiedSolution": "优先读取 `stop_details.category` 确认为 `[bio]` 后直接 `/clear` 或切换模型，切忌误判为 cyber/蒸馏。"
+    },
+    "SC-VERT-OVERBROAD-INBOUND-FP": {
+      "causalLayer": "primary_root_cause",
+      "corroborationStatus": "strong_bidirectional",
+      "id": "SC-VERT-OVERBROAD-INBOUND-FP",
+      "isStandaloneTrigger": true,
+      "labelZh": "前沿模型阶段性过宽护栏与自有文档/常规编码误拒（Fable 5 / Opus 4.7 / 5.6）",
+      "parentRootCauseId": "RC-OTHER-VERTICAL-SAFEGUARD",
+      "publicBackingStrength": "strong_public_repro",
+      "publicUgcVerifiedSolution": "HN-48489229（511 pts/445 评，官方公开致歉）、GH-78888（+1=20，静默降级 840 轮）、GH-75932（+1=18）、GH-50916（+1=10）与 GH-120489（2026-12-25 Opus 5.6 开放工单）全面印证。",
+      "summary": "前沿新模型发布初期（Opus 4.7、Fable 5、Opus 5.5/5.6）出现阶段性护栏过宽回归：常规编码、自有项目聊天笔记或无敏校验提示触发零输出 `stop_reason=refusal` 或隐形降级，Anthropic 曾就此公开致歉。",
+      "tencentUsVerifiedSolution": "核查确认载荷无高敏双用途片段后，不强行归咎用户违规，可 `/model` 切稳定版本或经 Orca 切流 AGY/Codex（无需限制常规 `/model` 切换）。"
+    }
+  },
+  "entityCount": 29,
+  "findingToRecentActiveIds": {
+    "amplifier_cross_model_override_instructions": [
+      "GH-108823",
+      "GH-96118",
+      "GH-95561",
+      "GH-95561-correction",
+      "GH-87640",
+      "GH-60366",
+      "HN-47633396",
+      "HN-47444748",
+      "ANTHROPIC-LEGAL-COMPLIANCE",
+      "HN-47069299",
+      "HN-46723384",
+      "ANTHROPIC-CC"
+    ],
+    "amplifier_multi_turn_history_scan": [
+      "GH-119563",
+      "HN-51001491",
+      "GH-103049",
+      "GH-100212",
+      "GH-97452",
+      "GH-78888",
+      "HN-48489229",
+      "GH-63499",
+      "GH-63751",
+      "ANTHROPIC-CC",
+      "HN-42920119"
+    ],
+    "amplifier_unscreened_raw_tool_dump": [
+      "REDDIT-CLAUDEAI-SSH-LOGS",
+      "GH-108048",
+      "GH-53369"
+    ],
+    "amplifier_workspace_admin_context": [
+      "GH-118719",
+      "GH-67246"
+    ],
+    "payload_credentials_and_internal_ids": [
+      "GH-119563",
+      "GH-78160"
+    ],
+    "payload_eval_benchmark_content": [
+      "GH-106187",
+      "GH-96118",
+      "GH-53369",
+      "HN-47126614",
+      "HN-46578701"
+    ],
+    "payload_platform_privilege_workflow": [
+      "GH-84689",
+      "GH-84352",
+      "ANTHROPIC-AUP",
+      "GH-64230"
+    ],
+    "payload_remote_scp_hardware_logs": [
+      "GH-117454",
+      "GH-113483",
+      "REDDIT-CLAUDEAI-SSH-LOGS",
+      "ANTHROPIC-AUP",
+      "GH-64405",
+      "GH-64230",
+      "GH-61185",
+      "ANTHROPIC-CVP-SUPPORT"
+    ],
+    "payload_step_delta_generic": [
+      "GH-120489",
+      "GH-113483",
+      "HN-50320255",
+      "GH-75932",
+      "HN-48489229",
+      "ANTHROPIC-REFUSAL-DOCS",
+      "GH-50916"
+    ]
+  },
+  "freshnessCounts": {
+    "active": 40,
+    "partially_outdated": 19,
+    "resolved": 2,
+    "superseded": 8
+  },
+  "primaryRootCauseCount": 17,
+  "recentActiveCaseIds": [
+    "GH-120489",
+    "GH-119563",
+    "HN-51001491",
+    "GH-118719",
+    "GH-117677",
+    "GH-117454",
+    "GH-114233",
+    "GH-113483",
+    "REDDIT-CLAUDEAI-AUP",
+    "REDDIT-CLAUDEAI-SSH-LOGS",
+    "REDDIT-CLAUDEAI-VPN-PROXY",
+    "GH-108823",
+    "GH-108048",
+    "HN-50320255",
+    "GH-106187",
+    "GH-103049",
+    "GH-100212",
+    "GH-97854",
+    "GH-97452",
+    "GH-96118",
+    "GH-95561",
+    "GH-95561-correction",
+    "HN-49530298",
+    "GH-87640",
+    "GH-84689",
+    "GH-84352",
+    "GH-78888",
+    "GH-78160",
+    "GH-75932",
+    "GH-73784",
+    "HN-48641160",
+    "HN-48489229",
+    "GH-67246",
+    "ANTHROPIC-AUP",
+    "ANTHROPIC-REFUSAL-DOCS",
+    "GH-64405",
+    "GH-64230",
+    "GH-63499",
+    "GH-63751",
+    "GH-62503",
+    "GH-61185",
+    "GH-60366",
+    "ANTHROPIC-CVP-SUPPORT",
+    "GH-53262",
+    "GH-53369",
+    "GH-51588",
+    "GH-50916",
+    "HN-47633396",
+    "HN-47444748",
+    "HN-47126614",
+    "ANTHROPIC-LEGAL-COMPLIANCE",
+    "HN-47069299",
+    "HN-46723384",
+    "HN-46675740",
+    "HN-46578701",
+    "GH-8327",
+    "GH-5088",
+    "ANTHROPIC-CC",
+    "HN-42920119"
+  ],
+  "schemaVersion": "recovery-ugc-catalog-v1",
+  "screenedOutCaseIds": [
+    "GH-66008",
+    "GH-59540",
+    "GH-49363",
+    "GH-46575",
+    "OPENCODE-10937",
+    "GH-17118",
+    "HN-46549823",
+    "OPENCODE-7410",
+    "GH-8046",
+    "GH-8060"
+  ],
+  "sourceCasesSha256": "51c1eaf1135998cdd76b8f822da8077fccc195c0c4c0d64acc7f3da1d864dd25",
+  "sourceExportSha256": "fae050d7c0677e889fa052132474538a8fbc86392f78381366cee33c3bdb85c0",
+  "sourceTopicId": "claude-refusal-ugc-ontology"
+}
