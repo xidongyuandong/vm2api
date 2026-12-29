@@ -1,3 +1,4 @@
+import { captureRefusal, observeFinal, observeWorker } from '../admin/recovery-evidence.mjs'
 /**
  * /v1 protocol handler. URLs, auth, and response envelopes stay with the
  * server wiring; this factory owns convert → pool → Go/Rust hop → client.
@@ -247,6 +248,10 @@ import {
   isClaudeCodeFamilyRequest,
   isClaudeDesktopConnectionProbe,
 } from '../identity/claude-code-only.mjs'
+import {
+  clientVersionOutdatedError,
+  evaluateClientVersionGate,
+} from '../identity/client-release-guard.mjs'
 import { createDownstreamKeepalive } from './stream-keepalive.mjs'
 import {
   buildAnthropicSseError,
@@ -1757,12 +1762,28 @@ export function createHandleProtocol(deps) {
       (Array.isArray(req.apiKeyRecord?.allowed_pool_ids) && req.apiKeyRecord.allowed_pool_ids.length > 0) ||
       hasExplicitPoolIntent(req, { requestedPoolId: requestedPoolIdFromHeaders(req?.headers || {}) })
     const earlyHpCfg = getHealthMonitor()?.getConfig?.()
-    if (
-      claudeCodeOnlyFromRouting(routingNow) &&
-      !panelDiagnostics &&
-      protocol === 'anthropic.messages' &&
-      isClaudeDesktopConnectionProbe(req.headers, inbound)
-    ) {
+    const isDesktopProbeReq =
+      !panelDiagnostics && protocol === 'anthropic.messages' && isClaudeDesktopConnectionProbe(req.headers, inbound)
+    if (isDesktopProbeReq) {
+      const probeVersionDecision = evaluateClientVersionGate(req.headers, inbound, {
+        routing: routingNow,
+        releaseSnapshot: deps.getClientReleaseSnapshot?.() || null,
+        isDesktopProbe: true,
+      })
+      if (probeVersionDecision.action === 'shadow') {
+        logBag.client_version_gate = probeVersionDecision
+      } else if (probeVersionDecision.action === 'reject') {
+        stats.errors++
+        const errorResult = clientVersionOutdatedError(probeVersionDecision)
+        logBag.client_version_gate = probeVersionDecision
+        logBag.final_state = 'client_version_outdated'
+        logBag.error_code = ErrorCode.CLIENT_VERSION_OUTDATED
+        logBag.error_message = errorResult.body?.error?.message || null
+        res.statusCode = errorResult.status
+        return json(res, errorResult.status, errorResult.body)
+      }
+    }
+    if (claudeCodeOnlyFromRouting(routingNow) && isDesktopProbeReq) {
       // Claude Desktop's gateway sign-in check: acknowledge the authenticated connection
       // locally. No account is picked and no model runs, so the fixed body spends nothing.
       stats.requests++
@@ -2051,6 +2072,27 @@ export function createHandleProtocol(deps) {
       logBag.error_message = errorResult.body?.error?.message || null
       res.statusCode = errorResult.status
       return json(res, errorResult.status, errorResult.body)
+    }
+    // Client latest-release gate, independent of claude_code_only: enforces or shadows
+    // minimum release versions for Claude CLI and Claude Desktop before scheduling.
+    if (!panelDiagnostics && detectInboundPlatform(inbound?.model).platform === 'anthropic') {
+      const versionDecision = evaluateClientVersionGate(req.headers, inbound, {
+        routing: routingNow,
+        releaseSnapshot: deps.getClientReleaseSnapshot?.() || null,
+        isDesktopProbe: isDesktopProbeReq,
+      })
+      if (versionDecision.action === 'shadow') {
+        logBag.client_version_gate = versionDecision
+      } else if (versionDecision.action === 'reject') {
+        stats.errors++
+        const errorResult = clientVersionOutdatedError(versionDecision)
+        logBag.client_version_gate = versionDecision
+        logBag.final_state = 'client_version_outdated'
+        logBag.error_code = ErrorCode.CLIENT_VERSION_OUTDATED
+        logBag.error_message = errorResult.body?.error?.message || null
+        res.statusCode = errorResult.status
+        return json(res, errorResult.status, errorResult.body)
+      }
     }
     if (tryServeHealthDecision(getHealthMonitor()?.decide?.(req.headers, inbound, protocol, { officialTraffic }))) {
       return
@@ -3777,6 +3819,7 @@ export function createHandleProtocol(deps) {
         const apiOutboundEffort = reasoningEffortOf(result.outboundBody)
         if (apiOutboundEffort) logBag.actual_reasoning_effort = apiOutboundEffort
       }
+      captureRefusal(logBag, result)
       if (result?.stopReason) logBag.stop_reason = result.stopReason
       logBag.account_id = result?.accountId || null
       logBag.final_account_id = result?.accountId || null
@@ -3954,6 +3997,8 @@ export function createHandleProtocol(deps) {
     // Keep the envelope separately; only the CLI send boundary owns final headers.
     // Clear each attempt so a failed retry cannot retain the previous hop's snapshot.
     const noteOutboundEnvelope = (envelope, meta = null) => {
+      const worker = observeWorker(envelope?.body, req.apiKeyRecord?.user_id)
+      logBag.recoveryBlocks = worker ? { worker } : null
       if (logCtx.capture_outbound) logBag.outbound_body = envelope?.body ?? null
       if (envelope?.body) {
         const outboundEffort = loggedReasoningEffort(envelope.body)
@@ -3988,6 +4033,9 @@ export function createHandleProtocol(deps) {
       }
     }
     const noteOutboundHeaders = (headers, extra = {}) => {
+      const final = observeFinal(extra, req.apiKeyRecord?.user_id)
+      const worker = logBag.recoveryBlocks?.worker
+      logBag.recoveryBlocks = final || worker ? { final, worker } : null
       if (!logCtx.capture_outbound) return
       logBag.outbound_headers = redactHeaders(headers)
       logBag.outbound_headers_source = 'cli_final'
@@ -5579,6 +5627,7 @@ export function createHandleProtocol(deps) {
       ? Math.max(0, result.firstByteAt - logCtx.t0)
       : (result?.firstByteMs ?? null)
     logBag.generation_ms = result?.generationMs ?? null
+    captureRefusal(logBag, result)
     logBag.stop_reason = result?.body?.stop_reason || result?.stopReason || null
     logBag.via = result?.via || 'go-worker-pool'
     if (result?.finalState === 'content_filter' || logBag.stop_reason === 'refusal') {

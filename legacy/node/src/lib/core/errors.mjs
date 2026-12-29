@@ -61,6 +61,7 @@ export const ErrorCode = {
   API_BACKEND_FORBIDDEN: 'api_backend_forbidden',
   CLAUDE_CODE_ONLY: 'claude_code_only',
   CLIENT_BLOCKED: 'client_blocked',
+  CLIENT_VERSION_OUTDATED: 'client_version_outdated',
   // upstream
   UPSTREAM_AUTH: 'upstream_auth_error',
   UPSTREAM_RATE_LIMIT: 'upstream_rate_limit',

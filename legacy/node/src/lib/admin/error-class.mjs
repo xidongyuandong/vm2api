@@ -34,6 +34,7 @@ const CODE_MAP = {
   api_key_model_not_allowed: 'request',
   claude_code_only: 'request',
   client_blocked: 'request',
+  client_version_outdated: 'request',
   third_party_client: 'request',
   invalid_json: 'request',
   body_too_large: 'request',

@@ -15,6 +15,7 @@ import capacityDefaults from '../../../../config/capacity-defaults.json'
 import { SETTINGS_TAB_LABELS, type SettingsTabId } from './navigation'
 import {
   cchEnabledFromCompat,
+  clientVersionGateFromCompat,
   countTokensEnabledFromCompat,
   countTokensModeFromCompat,
   preservePrunedToolResultsFromCompat,
@@ -594,6 +595,12 @@ export function buildRoutingSavePayload(
             preservePrunedToolResultsFromCompat(compat),
           tool_result_prune_cache_mib:
             toolResultPruneCacheMibFromCompat(compat),
+          ...(Object.prototype.hasOwnProperty.call(
+            compat,
+            'client_version_gate'
+          )
+            ? { client_version_gate: clientVersionGateFromCompat(compat) }
+            : {}),
         }
   }
   if (changedSections.has('failover') && server) {
