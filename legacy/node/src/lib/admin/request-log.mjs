@@ -15,6 +15,7 @@
  */
 
 import fs from 'node:fs'
+import { persistFinal, prune as pruneRecovery } from './recovery-evidence.mjs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { redactSecrets } from '../core/security.mjs'
@@ -1516,6 +1517,9 @@ export class RequestLogStore {
       this._invalidateTotalRowsCache()
     }
 
+    if (extra.recoveryBlocks && !extra.classifier && this.db?.engine === 'postgres') {
+      void persistFinal(getPgPool(), summary, extra.recoveryBlocks)
+    }
     if (this._evidenceStore && ctx.capture_evidence) {
       try {
         this._evidenceStore.onRequestFinished({ summary, inboundBody: extra.classifier ? null : extra.inbound_body })
@@ -2373,6 +2377,7 @@ export class RequestLogStore {
 
   async _cleanupEvidenceAsync() {
     try {
+      if (this.db?.engine === 'postgres') await pruneRecovery(getPgPool()).catch(() => {})
       if (typeof this._evidenceStore?.cleanupAsync === 'function') {
         await this._evidenceStore.cleanupAsync()
       } else {
