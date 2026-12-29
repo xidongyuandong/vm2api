@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   SESSION_IDLE_TTL_SECONDS_DEFAULT,
   SESSION_IDLE_TTL_SECONDS_MAX,
@@ -7,12 +7,14 @@ import {
   TOOL_RESULT_PRUNE_CACHE_MIB_OPTIONS,
 } from '@/types/panel-routing'
 import {
+  ArrowUpCircle,
   Brain,
   Check,
   Clock3,
   Database,
   History,
   KeyRound,
+  RefreshCw,
   Scaling,
   ShieldCheck,
 } from 'lucide-react'
@@ -21,6 +23,7 @@ import {
   detectProxiedOfficialCcFromCompat,
 } from '@/lib/cache-breakpoints'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { SettingRow } from '@/components/setting-row'
@@ -28,13 +31,18 @@ import { OutboundReference } from './outbound-reference'
 import {
   cchEnabledFromCompat,
   ccEntrypointFromCompat,
+  clientVersionGateFromCompat,
   countTokensEnabledFromCompat,
   preservePrunedToolResultsFromCompat,
   sessionIdleTtlFromInference,
   thinkingDisplayFromCompat,
   toolResultPruneCacheMibFromCompat,
 } from './protocol-authority'
-import { outboundProfileQueryOptions } from './queries'
+import {
+  clientReleasesQueryOptions,
+  outboundProfileQueryOptions,
+  refreshClientReleases,
+} from './queries'
 import { ChipGroup, PaneSection, StepperSetting } from './scheduler-controls'
 
 type Block = Record<string, unknown>
@@ -117,7 +125,40 @@ export function ProtocolPane({
     !Array.isArray(compat.blocked_clients)
       ? (compat.blocked_clients as Record<string, unknown>)
       : {}
+  const queryClient = useQueryClient()
   const outboundQuery = useQuery(outboundProfileQueryOptions())
+  const clientReleasesQuery = useQuery(clientReleasesQueryOptions())
+  const refreshReleasesMutation = useMutation({
+    mutationFn: refreshClientReleases,
+    onSuccess: (data) => {
+      queryClient.setQueryData(clientReleasesQueryOptions().queryKey, data)
+    },
+  })
+  const versionGate = clientVersionGateFromCompat(compat)
+  const updateVersionGate = (patch: Record<string, unknown>) =>
+    onCompatChange({
+      ...compat,
+      client_version_gate: {
+        ...versionGate,
+        ...patch,
+      },
+    })
+  const updateCliGate = (patch: Record<string, unknown>) =>
+    updateVersionGate({
+      claude_cli: {
+        ...versionGate.claude_cli,
+        ...patch,
+      },
+    })
+  const updateDesktopGate = (patch: Record<string, unknown>) =>
+    updateVersionGate({
+      claude_desktop: {
+        ...versionGate.claude_desktop,
+        ...patch,
+      },
+    })
+  const cliRelease = clientReleasesQuery.data?.claude_cli
+  const desktopRelease = clientReleasesQuery.data?.claude_desktop
   const lockedCliVersion =
     outboundQuery.data?.profile?.cli_version?.trim() || ''
   const lockedVersionLabel = lockedCliVersion
@@ -254,6 +295,229 @@ export function ProtocolPane({
             格式入口与健康探测不判官方；count_tokens 与 CLI quota
             探测须符合固定官方形态。面板测试与内部探测不受影响。
           </p>
+        </div>
+      </PaneSection>
+      <PaneSection
+        icon={ArrowUpCircle}
+        title='客户端版本门禁'
+        desc='检测入站 Claude Code CLI 与 Claude Desktop 是否满足最新官方 release，过旧时在选号前直接 403 并提示升级。独立于「仅允许 Claude Code」开关，后台定时拉取官方源，不阻塞请求热路径。'
+        aside={
+          <Badge
+            variant={
+              !versionGate.enabled
+                ? 'secondary'
+                : versionGate.mode === 'enforce'
+                  ? 'default'
+                  : 'outline'
+            }
+          >
+            {!versionGate.enabled
+              ? '已关'
+              : versionGate.mode === 'enforce'
+                ? '已开 · 强制拒答'
+                : '已开 · Shadow 观测'}
+          </Badge>
+        }
+      >
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs'>
+          <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
+            <span>
+              <span className='text-muted-foreground'>Claude CLI 最新：</span>
+              <span className='font-mono font-medium'>
+                {cliRelease?.latest || '待拉取'}
+              </span>
+              {cliRelease?.effective_required &&
+                cliRelease.effective_required !== cliRelease.latest && (
+                  <span className='ml-1 text-muted-foreground'>
+                    (宽限期放行 ≥ {cliRelease.effective_required})
+                  </span>
+                )}
+            </span>
+            <span>
+              <span className='text-muted-foreground'>Claude Desktop 最新：</span>
+              <span className='font-mono font-medium'>
+                {desktopRelease?.latest || '待拉取'}
+              </span>
+            </span>
+          </div>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            className='h-7 gap-1.5 px-2.5 text-xs'
+            disabled={refreshReleasesMutation.isPending}
+            onClick={() => refreshReleasesMutation.mutate()}
+          >
+            <RefreshCw
+              className={`size-3.5 ${refreshReleasesMutation.isPending ? 'animate-spin' : ''}`}
+            />
+            {refreshReleasesMutation.isPending ? '刷新中' : '立即刷新'}
+          </Button>
+        </div>
+        <div className='divide-y'>
+          <SettingRow
+            label='启用客户端最新 Release 检测'
+            desc={
+              versionGate.enabled
+                ? versionGate.mode === 'enforce'
+                  ? '开（强制拒答）：过旧的 Claude CLI / Claude Desktop 请求在选号之前直接返回 403，提示升级到最新 release。'
+                  : '开（Shadow 观测）：仅在请求日志中记录命中结果，不拦截真实请求，便于灰度评估影响面。'
+                : '已关：不限制 Claude CLI / Claude Desktop 的客户端版本号。'
+            }
+          >
+            <Switch
+              checked={versionGate.enabled}
+              onCheckedChange={(enabled) => updateVersionGate({ enabled })}
+              aria-label='启用客户端最新 Release 检测'
+            />
+          </SettingRow>
+          <SettingRow
+            label='执行模式'
+            desc='建议先开 Shadow 观测确认最新版本号拉取与命中范围，再切换强制拒答（403）。'
+          >
+            <ChipGroup
+              label='执行模式'
+              value={versionGate.mode}
+              options={[
+                ['shadow', 'Shadow 观测'],
+                ['enforce', '强制拒答 (403)'],
+              ]}
+              onChange={(mode) => updateVersionGate({ mode })}
+            />
+          </SettingRow>
+          <StepperSetting
+            id='client-version-gate-grace-minutes'
+            label='新版本发布宽限期（分钟）'
+            desc='官方刚发新版时，宽限期内继续放行上一版本，避免在线会话瞬间中断；设为 0 则立刻要求最新版。'
+            value={versionGate.grace_minutes}
+            min={0}
+            max={1440}
+            step={15}
+            unit='分钟'
+            onChange={(grace_minutes) => updateVersionGate({ grace_minutes })}
+          />
+          <SettingRow
+            label='检测 Claude CLI 家族'
+            desc='覆盖标准 cli / sdk-cli / cli-bg（严格最新）以及 claude-vscode / t3-code / orca / sdk-ts 等内嵌 CLI 客户端，并交叉校验 billing cc_version 防改 UA 绕过。'
+          >
+            <Switch
+              checked={versionGate.claude_cli.enabled}
+              onCheckedChange={(enabled) => updateCliGate({ enabled })}
+              aria-label='检测 Claude CLI 家族'
+            />
+          </SettingRow>
+          <StepperSetting
+            id='client-version-gate-cli-embedded-lag'
+            label='IDE/外挂内嵌 CLI 允许落后 Patch 数'
+            desc='适用于 claude-vscode、t3-code、orca、sdk 等内嵌 claude-cli 客户端（默认 5，设为 0 则与独立 CLI 一样严格要求最新）。'
+            value={versionGate.claude_cli.max_embedded_patch_lag}
+            min={0}
+            max={500}
+            step={1}
+            unit='patch'
+            onChange={(max_embedded_patch_lag) =>
+              updateCliGate({ max_embedded_patch_lag })
+            }
+          />
+          <SettingRow
+            label='Claude CLI 兜底/最低版本（可选）'
+            desc='上游拉取失败时的静态兜底语义版本号（如 2.1.357）；留空则拉取失败时 fail-open 放行。'
+          >
+            <Input
+              className='h-8 w-40 font-mono text-xs'
+              placeholder='例如 2.1.357'
+              value={versionGate.claude_cli.min_version}
+              onChange={(e) =>
+                updateCliGate({ min_version: e.target.value.trim() })
+              }
+              aria-label='Claude CLI 兜底/最低版本'
+            />
+          </SettingRow>
+          <SettingRow
+            label='检测 Claude Desktop'
+            desc='带 anthropic-client-version 或 Electron UA 的请求校验官方 Desktop 最新版；无头 claude-desktop-3p / local-agent 按下方内嵌 CLI 策略校验。'
+          >
+            <Switch
+              checked={versionGate.claude_desktop.enabled}
+              onCheckedChange={(enabled) => updateDesktopGate({ enabled })}
+              aria-label='检测 Claude Desktop'
+            />
+          </SettingRow>
+          <SettingRow
+            label='无头 Desktop 内嵌 CLI 策略'
+            desc='线上 claude-desktop-3p / local-agent 推理请求只携带内嵌 claude-cli 版本且常滞后独立 CLI 若干小版本，推荐使用「允许落后 N 个 patch」。'
+          >
+            <ChipGroup
+              label='无头 Desktop 内嵌 CLI 策略'
+              value={versionGate.claude_desktop.embedded_cli_policy}
+              options={[
+                ['lag', '允许落后 N 个 patch'],
+                ['latest', '严格等于最新 CLI'],
+                ['min_version', '手动最低版本'],
+                ['off', '跳过无头 Desktop'],
+              ]}
+              onChange={(embedded_cli_policy) =>
+                updateDesktopGate({ embedded_cli_policy })
+              }
+            />
+          </SettingRow>
+          {versionGate.claude_desktop.embedded_cli_policy === 'lag' && (
+            <StepperSetting
+              id='client-version-gate-desktop-cli-lag'
+              label='无头 Desktop 允许落后 CLI Patch 数'
+              desc='允许无头 Claude Desktop 内嵌的 claude-cli 版本最多落后独立 CLI 最新版多少个 patch（默认 5）。'
+              value={versionGate.claude_desktop.max_cli_patch_lag}
+              min={0}
+              max={500}
+              step={1}
+              unit='patch'
+              onChange={(max_cli_patch_lag) =>
+                updateDesktopGate({ max_cli_patch_lag })
+              }
+            />
+          )}
+          {versionGate.claude_desktop.embedded_cli_policy === 'min_version' && (
+            <SettingRow
+              label='无头 Desktop 最低内嵌 CLI 版本'
+              desc='手动指定无头 Claude Desktop 要求的内嵌 claude-cli 最低版本号（如 2.1.355）。'
+            >
+              <Input
+                className='h-8 w-40 font-mono text-xs'
+                placeholder='例如 2.1.355'
+                value={versionGate.claude_desktop.min_embedded_cli}
+                onChange={(e) =>
+                  updateDesktopGate({
+                    min_embedded_cli: e.target.value.trim(),
+                  })
+                }
+                aria-label='无头 Desktop 最低内嵌 CLI 版本'
+              />
+            </SettingRow>
+          )}
+          <SettingRow
+            label='Desktop 登录连接探针同时校验版本'
+            desc='开：Claude Desktop 首次配置网关发送的 Electron 连接探针若版本过旧也会直接 403 提示升级。'
+          >
+            <Switch
+              checked={versionGate.claude_desktop.gate_connection_probe}
+              onCheckedChange={(gate_connection_probe) =>
+                updateDesktopGate({ gate_connection_probe })
+              }
+              aria-label='Desktop 登录连接探针同时校验版本'
+            />
+          </SettingRow>
+          <SettingRow
+            label='拒绝无法识别版本号的客户端'
+            desc='已关（默认）：仅对识别为 Claude CLI / Claude Desktop 的请求做版本拦截；开启后未带版本号的第三方客户端也会被拒答。'
+          >
+            <Switch
+              checked={versionGate.reject_unknown_version}
+              onCheckedChange={(reject_unknown_version) =>
+                updateVersionGate({ reject_unknown_version })
+              }
+              aria-label='拒绝无法识别版本号的客户端'
+            />
+          </SettingRow>
         </div>
       </PaneSection>
       <PaneSection

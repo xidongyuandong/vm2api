@@ -48,6 +48,7 @@ import { mergeNotifyConfig, validateNotifyRoutingPatch } from './notify.mjs'
 import { normalizeRedaction } from '../redaction/policy.mjs'
 import { ensureRedaction } from '../redaction/runtime.mjs'
 import { normalizeLoggingConfig, validateLoggingRoutingPatch } from './request-log.mjs'
+import { clientVersionGateFromRouting, mergeClientVersionGatePatch } from '../identity/client-release-guard.mjs'
 import { markVmRefreshError } from '../oauth/oauth-credentials.mjs'
 import { shouldMarkMissingRefresh } from '../pool/schedule-eligibility.mjs'
 import {
@@ -848,6 +849,12 @@ export function createRoutingRuntime(ctx) {
           ...patchBlocked,
         }
       }
+      if (Object.prototype.hasOwnProperty.call(body.compatibility, 'client_version_gate')) {
+        draft.compatibility.client_version_gate = mergeClientVersionGatePatch(
+          prevCompatibility.client_version_gate,
+          body.compatibility.client_version_gate,
+        )
+      }
       delete draft.compatibility.persona_rules
       delete draft.compatibility.persona_leak_append
       // Unified SSOT: saving persona_preset retires stale crag_persona_preset drift.
@@ -1161,6 +1168,10 @@ export function createRoutingRuntime(ctx) {
     // A save that does not carry a tier field must not push that field to the slots:
     // editing only `max_rpm` (or a patch with no `tiers` at all, as the usage-profile and
     // dataplane saves send) would otherwise also overwrite every inherited `maxConcurrency`.
+    if (ctx.clientReleaseTracker && body.compatibility && Object.prototype.hasOwnProperty.call(body.compatibility, 'client_version_gate')) {
+      const nextGate = clientVersionGateFromRouting(routingConfig)
+      if (nextGate.enabled) ctx.clientReleaseTracker.start(nextGate.refresh_minutes)
+    }
     const includesTierField = (field) => TIER_KEYS.some((tier) => Object.hasOwn(body.tiers?.[tier] ?? {}, field))
     const notApplied = { default: 0, pro: 0, max: 0, skipped: 0 }
     try {

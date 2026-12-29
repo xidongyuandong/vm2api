@@ -8,6 +8,7 @@
 
 import { codexWindowOverride } from '../pool/openai-quota-policy.mjs'
 import { isBlockableClientId } from '../identity/blocked-clients.mjs'
+import { validateClientVersionGateConfig } from '../identity/client-release-guard.mjs'
 import { hostMemoryPressureOf, LOCAL_HOST_KEY } from '../cluster/host-memory-pressure.mjs'
 import { localDisks, readLocalHostStats } from '../cluster/local-status.mjs'
 import { THINKING_DISPLAY_MODES } from '../protocol/thinking.mjs'
@@ -733,6 +734,9 @@ export function validatePersonaRoutingPatch(body = {}) {
         if (typeof on !== 'boolean') problems.push(`blocked_clients.${id} 必须是布尔`)
       }
     }
+  }
+  if (compat.client_version_gate != null) {
+    problems.push(...validateClientVersionGateConfig(compat.client_version_gate))
   }
   if (compat.official_cc_passthrough != null && typeof compat.official_cc_passthrough !== 'boolean') {
     problems.push('official_cc_passthrough 必须是布尔')

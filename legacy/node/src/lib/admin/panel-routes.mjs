@@ -429,6 +429,7 @@ import { applyOfficialFingerprintToVm, reconcileOfficialFingerprints } from '../
 import { personaPreviewVars } from '../identity/crs-persona.mjs'
 import { canonicalPersonaCompat } from '../identity/persona-template.mjs'
 import { buildOutboundProfile } from './outbound-profile.mjs'
+import { buildClientReleasesPayload } from '../identity/client-release-guard.mjs'
 import {
   applyGeneratedFingerprint,
   SLOT_LOCALES,
@@ -11342,6 +11343,18 @@ export function createPanelHandler(ctx) {
       // GET /api/panel/outbound-profile — read-only outbound reference for the global preset
       if (req.method === 'GET' && p === '/api/panel/outbound-profile') {
         return json(res, 200, panel.ok({ profile: buildOutboundProfile(ctx.routingConfig || {}) }))
+      }
+      // GET /api/panel/client-releases — cached official Claude CLI & Desktop latest releases + gate config
+      if (req.method === 'GET' && p === '/api/panel/client-releases') {
+        const snapshot = ctx.clientReleaseTracker?.getSnapshot?.() || null
+        return json(res, 200, panel.ok(buildClientReleasesPayload(snapshot, ctx.routingConfig || {})))
+      }
+      // POST /api/panel/client-releases/refresh — trigger an immediate upstream release check
+      if (req.method === 'POST' && p === '/api/panel/client-releases/refresh') {
+        const snapshot = ctx.clientReleaseTracker?.refresh
+          ? await ctx.clientReleaseTracker.refresh()
+          : null
+        return json(res, 200, panel.ok(buildClientReleasesPayload(snapshot, ctx.routingConfig || {})))
       }
       // GET /api/panel/persona/preview-vars?timezone=&model= — real 2.1.321 template constants for the system prompt preview
       if (req.method === 'GET' && p === '/api/panel/persona/preview-vars') {

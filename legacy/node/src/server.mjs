@@ -246,6 +246,10 @@ import {
   stripWorkerCredentialEmail,
 } from './lib/oauth/oauth-credentials.mjs'
 import { createSlotIdentityRegistry } from './lib/vm/slot-code.mjs'
+import {
+  clientVersionGateFromRouting,
+  createClientReleaseTracker,
+} from './lib/identity/client-release-guard.mjs'
 import { setCodexSlotTrackers } from './lib/vm/codex-slot.mjs'
 import { createCredentialLifecycleTracker } from './lib/stats/credential-lifecycle-tracker.mjs'
 import { normalizeCredentialMode } from './lib/oauth/credential-mode.mjs'
@@ -622,6 +626,7 @@ try {
   console.warn('[db] codex runtime store hydration failed:', err?.message || err)
 }
 const slotRegistry = createSlotIdentityRegistry({ db: getDb() })
+const clientReleaseTracker = createClientReleaseTracker()
 const lifecycleTracker = createCredentialLifecycleTracker({
   db: getDb(),
   pgPool: getPgPool(),
@@ -759,6 +764,7 @@ const routingRt = createRoutingRuntime({
     return lifecycleTracker
   },
   getLifecycleTracker: () => lifecycleTracker,
+  clientReleaseTracker,
 
   get notifyMonitor() {
     return notifyMonitor
@@ -884,6 +890,10 @@ const apiKeyStore = new ApiKeyStore({
 })
 runAtActivation('api-key-usage-flusher', () => {
   apiKeyStore.startUsageFlusher()
+})
+runAtActivation('client-release-tracker', () => {
+  const gateCfg = clientVersionGateFromRouting(routingConfig)
+  clientReleaseTracker.start(gateCfg.refresh_minutes)
 })
 groupsRepo = new GroupsRepo()
 let geminiOwnersRepo = new GeminiOwnersRepo()
@@ -1885,6 +1895,7 @@ const { handleProtocol, handleSearch, handleImages } = createHandleProtocol({
   },
   slotRegistry,
   lifecycleTracker,
+  getClientReleaseSnapshot: () => clientReleaseTracker.getSnapshot(),
 })
 
 const { handleAgentSessions } = createHandleAgentSessions({
@@ -2394,6 +2405,7 @@ const afoBackendModeStore = new AfoBackendModeStore()
 const supplierTagStore = new SupplierTagStore()
 const handlePanel = createPanelHandler({
   codexRuntimeStore,
+  clientReleaseTracker,
   getDb,
   getSchedulerRuntime: () => schedulerRuntime,
   get schedulerRuntime() {
@@ -2724,6 +2736,7 @@ const gracefulShutdown = createGracefulShutdown({
       { name: 'proxy-pool', fn: () => proxyPool?.flush?.() },
       { name: 'jev-usage', fn: () => jevUsageRepo.close() },
       { name: 'credential-lifecycle', fn: () => lifecycleTracker?.stop?.() },
+      { name: 'client-release-tracker', fn: () => clientReleaseTracker?.stop?.() },
       { name: 'pg-log-writer', fn: () => stopPgLogWriter() },
       { name: 'write-behind', fn: () => flushWrites() },
       { name: 'issued-tool-replay', fn: () => issuedToolReplayStore?.flush?.() },
@@ -3138,6 +3151,7 @@ const server = http.createServer(async (req, res) => {
         getPoolScheduler: () => poolScheduler,
         geminiScheduler,
         getRoutingConfig: () => routingConfig,
+        getClientReleaseSnapshot: () => clientReleaseTracker.getSnapshot(),
         resyncCragLicense: (input) => cragSubscription.resyncSlotBinding(input),
       })
     }

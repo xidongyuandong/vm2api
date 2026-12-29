@@ -52,6 +52,10 @@ import { detectInboundPlatform } from './platform-detect.mjs'
 import { isAntigravityRoutedModel } from '../gemini/model-catalog.mjs'
 import { getGeminiPolicyAliasMap } from './gemini-model-policy.mjs'
 import { blockedClientError, blockedClientFor } from '../identity/blocked-clients.mjs'
+import {
+  clientVersionOutdatedError,
+  evaluateClientVersionGate,
+} from '../identity/client-release-guard.mjs'
 import { resolveInboundIdentity } from '../identity/identity-rewrite.mjs'
 
 export const COUNT_TOKENS_MODES = ['local']
@@ -666,6 +670,16 @@ export async function handleUserCountTokens(req, res, deps) {
   if (blockedClient) {
     const err = blockedClientError(blockedClient)
     return json(res, err.status, err.body)
+  }
+  if (!panelDiagnostics && targetPlatform === 'anthropic') {
+    const versionDecision = evaluateClientVersionGate(req?.headers || {}, inbound, {
+      routing,
+      releaseSnapshot: deps.getClientReleaseSnapshot?.() || null,
+    })
+    if (versionDecision.action === 'reject') {
+      const err = clientVersionOutdatedError(versionDecision)
+      return json(res, err.status, err.body)
+    }
   }
   if (targetPlatform === 'anthropic') {
     try {
