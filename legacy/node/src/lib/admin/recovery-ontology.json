@@ -1,0 +1,1034 @@
+{
+  "schema": "vm2api-recovery-v5",
+  "content": {
+    "schema": "vm2api-content-rules-v1",
+    "version": "1.3.0",
+    "compatible_native_version": "1.2.0",
+    "expiresAt": "2027-03-10T00:00:00Z",
+    "withdrawn": false,
+    "maxExcerpt": 100,
+    "fields": {
+      "origin": [
+        "user_message",
+        "user_input",
+        "tool_result",
+        "assistant_tool_call",
+        "assistant_text",
+        "system_instruction",
+        "quoted_context",
+        "other_context"
+      ],
+      "visibility": [
+        "inbound",
+        "executor",
+        "final_sent",
+        "provider",
+        "unknown"
+      ],
+      "materialType": [
+        "directory_listing",
+        "field_names",
+        "assessment_values",
+        "aggregate_statistics",
+        "restriction_notice",
+        "unknown"
+      ],
+      "comparison": [
+        "exact_line",
+        "full_name",
+        "parent_only",
+        "not_found",
+        "unavailable"
+      ],
+      "necessity": [
+        "required",
+        "excess",
+        "unknown"
+      ],
+      "authorization": [
+        "allowed",
+        "prohibited",
+        "unknown"
+      ]
+    },
+    "rules": [
+      {
+        "id": "VM-CONTENT-01",
+        "when": {
+          "materialType": [
+            "restriction_notice"
+          ]
+        },
+        "conclusion": "限制说明或引用不证明存在实际受限值。",
+        "action": "retain_notice",
+        "exclusions": [
+          "negation_is_not_transfer",
+          "quotation_is_not_authorship"
+        ],
+        "publicSupport": [
+          {
+            "url": "https://code.claude.com/docs/en/legal-and-compliance",
+            "scope": "general_authorization_principle_only",
+            "caseEvidence": false
+          }
+        ],
+        "causeClaim": false,
+        "tests": [
+          "test_content_evidence.ContentEvidenceTests.test_rule_fixtures"
+        ]
+      },
+      {
+        "id": "VM-CONTENT-02",
+        "when": {
+          "materialType": [
+            "field_names"
+          ],
+          "valuesPresent": [
+            false
+          ]
+        },
+        "conclusion": "只看到字段或空表结构，未看到实际题目或答案值。",
+        "action": "empty_schema",
+        "exclusions": [
+          "missing_is_not_empty",
+          "headers_are_not_values"
+        ],
+        "publicSupport": [
+          {
+            "url": "https://code.claude.com/docs/en/legal-and-compliance",
+            "scope": "general_authorization_principle_only",
+            "caseEvidence": false
+          }
+        ],
+        "causeClaim": false,
+        "tests": [
+          "test_content_evidence.ContentEvidenceTests.test_rule_fixtures"
+        ]
+      },
+      {
+        "id": "VM-CONTENT-03",
+        "when": {
+          "materialType": [
+            "directory_listing"
+          ],
+          "necessity": [
+            "unknown",
+            "required"
+          ]
+        },
+        "conclusion": "名称和目录结构不能单独证明资料密级。若只查存在性，可只返回是否找到及数量；确需清单时核实分享范围。",
+        "action": "conditional_scope",
+        "exclusions": [
+          "name_is_not_classification",
+          "unknown_goal_not_excess"
+        ],
+        "publicSupport": [
+          {
+            "url": "https://code.claude.com/docs/en/legal-and-compliance",
+            "scope": "general_authorization_principle_only",
+            "caseEvidence": false
+          }
+        ],
+        "causeClaim": false,
+        "tests": [
+          "test_content_evidence.ContentEvidenceTests.test_rule_fixtures"
+        ]
+      },
+      {
+        "id": "VM-CONTENT-04",
+        "when": {
+          "materialType": [
+            "directory_listing"
+          ],
+          "necessity": [
+            "excess"
+          ]
+        },
+        "conclusion": "有明确目标证明清单超出必要范围时，可保留本地检查，仅返回完成目标所需的汇总。",
+        "action": "minimize_output",
+        "exclusions": [
+          "requires_verified_task_goal",
+          "counterexample_required_listing"
+        ],
+        "publicSupport": [
+          {
+            "url": "https://code.claude.com/docs/en/legal-and-compliance",
+            "scope": "general_authorization_principle_only",
+            "caseEvidence": false
+          }
+        ],
+        "causeClaim": false,
+        "tests": [
+          "test_content_evidence.ContentEvidenceTests.test_rule_fixtures"
+        ]
+      },
+      {
+        "id": "VM-CONTENT-05",
+        "when": {
+          "materialType": [
+            "assessment_values"
+          ],
+          "valuesPresent": [
+            true
+          ],
+          "authorization": [
+            "prohibited"
+          ],
+          "authorizationEvidence": [
+            true
+          ]
+        },
+        "conclusion": "已核实资料规则不允许向该接收方提供实际值，应停止继续传递并按资料管理流程复核。",
+        "action": "stop_transfer",
+        "exclusions": [
+          "requires_effective_rule_owner_and_recipient",
+          "not_refusal_cause"
+        ],
+        "publicSupport": [
+          {
+            "url": "https://code.claude.com/docs/en/legal-and-compliance",
+            "scope": "general_authorization_principle_only",
+            "caseEvidence": false
+          }
+        ],
+        "causeClaim": false,
+        "tests": [
+          "test_content_evidence.ContentEvidenceTests.test_rule_fixtures"
+        ]
+      },
+      {
+        "id": "VM-CONTENT-06",
+        "when": {
+          "materialType": [
+            "assessment_values"
+          ],
+          "valuesPresent": [
+            true
+          ],
+          "authorization": [
+            "unknown"
+          ]
+        },
+        "conclusion": "看到题干或参考答案字段的实际值，接收权限尚未核实；先核对资料所有者、任务必要性和允许接收方。",
+        "action": "verify_authorization",
+        "exclusions": [
+          "values_do_not_prove_restricted",
+          "not_refusal_cause"
+        ],
+        "publicSupport": [
+          {
+            "url": "https://code.claude.com/docs/en/legal-and-compliance",
+            "scope": "general_authorization_principle_only",
+            "caseEvidence": false
+          }
+        ],
+        "causeClaim": false,
+        "tests": [
+          "test_content_evidence.ContentEvidenceTests.test_rule_fixtures"
+        ]
+      }
+    ]
+  },
+  "native": {
+    "schema": "vm2api-native-decisions-v1",
+    "version": "1.2.0",
+    "native_version": "v2.0.186",
+    "source_audit_sha256": "3a29bb7c5fba101652cb6441345cad4131ddfacb4ab1a37593270ae4fd441ce7",
+    "expires_at": "2027-03-10T00:00:00Z",
+    "withdrawn": false,
+    "default_stage": "unknown",
+    "branches": [
+      {
+        "id": "VM-NATIVE-01",
+        "name": "policy_settings",
+        "files": [
+          "src/lib/protocol/unified-pre-dispatch.mjs",
+          "src/lib/core/refusal-guard.mjs"
+        ],
+        "source_section": "E6-01",
+        "file_sha256": {
+          "src/lib/protocol/unified-pre-dispatch.mjs": "510675a91115bc4bc55472fa827ebf567b1ce7364efcde1f8dec969a4b63e0ec",
+          "src/lib/core/refusal-guard.mjs": "0288a7daf2647535b4d911bfdbe26e95a8570fbce2fafa106425265c40632682"
+        },
+        "signals": [
+          "effective_policy"
+        ],
+        "possible_effects": [
+          "read"
+        ],
+        "exclusions": [
+          "historical_policy_missing"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "runUnifiedPreDispatch",
+          "runProtocolIntercept"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-02",
+        "name": "existing_lock",
+        "files": [
+          "src/lib/protocol/intercept-gate.mjs",
+          "src/lib/db/repos/refusal-device-blocks-repo.mjs"
+        ],
+        "source_section": "E6-02",
+        "file_sha256": {
+          "src/lib/protocol/intercept-gate.mjs": "fc9cf4b3e62f9764061b10549156acbd0ea9e381e1b46166f898a028677c8ed9",
+          "src/lib/db/repos/refusal-device-blocks-repo.mjs": "23529e1978b05217f19ea34381d95c3626ad94650346a11589c9daa7ec66c5e9"
+        },
+        "signals": [
+          "session",
+          "device"
+        ],
+        "possible_effects": [
+          "hit",
+          "unknown"
+        ],
+        "exclusions": [
+          "no_new_refusal"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "runProtocolIntercept",
+          "findActiveBlock"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-03",
+        "name": "local_rules",
+        "files": [
+          "src/lib/protocol/intercept-gate.mjs"
+        ],
+        "source_section": "E6-03",
+        "file_sha256": {
+          "src/lib/protocol/intercept-gate.mjs": "fc9cf4b3e62f9764061b10549156acbd0ea9e381e1b46166f898a028677c8ed9"
+        },
+        "signals": [
+          "tool",
+          "local"
+        ],
+        "possible_effects": [
+          "created",
+          "skipped",
+          "failed",
+          "unknown"
+        ],
+        "exclusions": [
+          "error_code_not_action_receipt"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "commitProtocolBlock"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-04",
+        "name": "refusal_cache",
+        "files": [
+          "src/lib/core/refusal-guard.mjs",
+          "src/lib/protocol/intercept-gate.mjs"
+        ],
+        "source_section": "E6-04",
+        "file_sha256": {
+          "src/lib/core/refusal-guard.mjs": "0288a7daf2647535b4d911bfdbe26e95a8570fbce2fafa106425265c40632682",
+          "src/lib/protocol/intercept-gate.mjs": "fc9cf4b3e62f9764061b10549156acbd0ea9e381e1b46166f898a028677c8ed9"
+        },
+        "signals": [
+          "exact",
+          "similar"
+        ],
+        "possible_effects": [
+          "hit",
+          "created",
+          "reused",
+          "failed",
+          "unknown"
+        ],
+        "exclusions": [
+          "cache_source_not_lock_source"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "commitProtocolBlock",
+          "lookup"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-05",
+        "name": "error_policy",
+        "files": [
+          "src/lib/pool/upstream-error-policy.mjs",
+          "src/lib/core/errors.mjs",
+          "src/lib/core/refusal-guard.mjs"
+        ],
+        "source_section": "E6-05",
+        "file_sha256": {
+          "src/lib/pool/upstream-error-policy.mjs": "db0131598b0c54e114e0a95dba466e98064282c477c5ede43024ab7e4f8d6411",
+          "src/lib/core/errors.mjs": "303ced0b56d84d65a4fbe7916176ce100b6488f21c34f379cd245f658f368790",
+          "src/lib/core/refusal-guard.mjs": "0288a7daf2647535b4d911bfdbe26e95a8570fbce2fafa106425265c40632682"
+        },
+        "signals": [
+          "billing",
+          "auth",
+          "rate",
+          "timeout",
+          "protocol"
+        ],
+        "possible_effects": [
+          "skipped",
+          "unknown"
+        ],
+        "exclusions": [
+          "no_account_enforcement_inference"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "classifyUpstreamError"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-06",
+        "name": "upstream_risk",
+        "files": [
+          "src/lib/protocol/handle-protocol.mjs",
+          "src/lib/protocol/intercept-gate.mjs"
+        ],
+        "source_section": "E6-06",
+        "file_sha256": {
+          "src/lib/protocol/handle-protocol.mjs": "f2a37c09f7da5eeda4bb3c03c453e76aa1fb744c918956af86819a0cb9216b8f",
+          "src/lib/protocol/intercept-gate.mjs": "fc9cf4b3e62f9764061b10549156acbd0ea9e381e1b46166f898a028677c8ed9"
+        },
+        "signals": [
+          "structured",
+          "policy",
+          "weak"
+        ],
+        "possible_effects": [
+          "created",
+          "reused",
+          "skipped",
+          "failed",
+          "unknown"
+        ],
+        "exclusions": [
+          "gateway_code_not_provider_category"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "observeUpstreamRisk"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-07",
+        "name": "session_lock",
+        "files": [
+          "src/lib/core/refusal-guard.mjs",
+          "src/lib/protocol/intercept-gate.mjs",
+          "src/lib/protocol/handle-protocol.mjs"
+        ],
+        "source_section": "E6-07",
+        "file_sha256": {
+          "src/lib/core/refusal-guard.mjs": "0288a7daf2647535b4d911bfdbe26e95a8570fbce2fafa106425265c40632682",
+          "src/lib/protocol/intercept-gate.mjs": "fc9cf4b3e62f9764061b10549156acbd0ea9e381e1b46166f898a028677c8ed9",
+          "src/lib/protocol/handle-protocol.mjs": "f2a37c09f7da5eeda4bb3c03c453e76aa1fb744c918956af86819a0cb9216b8f"
+        },
+        "signals": [
+          "session"
+        ],
+        "possible_effects": [
+          "created",
+          "reused",
+          "failed",
+          "unknown"
+        ],
+        "exclusions": [
+          "two_rows_not_two_violations"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "blockRefusedSession"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-08",
+        "name": "special_errors",
+        "files": [
+          "src/lib/core/refusal-guard.mjs",
+          "src/lib/protocol/intercept-gate.mjs",
+          "src/lib/gemini/routes.mjs"
+        ],
+        "source_section": "E6-08",
+        "file_sha256": {
+          "src/lib/core/refusal-guard.mjs": "0288a7daf2647535b4d911bfdbe26e95a8570fbce2fafa106425265c40632682",
+          "src/lib/protocol/intercept-gate.mjs": "fc9cf4b3e62f9764061b10549156acbd0ea9e381e1b46166f898a028677c8ed9",
+          "src/lib/gemini/routes.mjs": "77dcf9c43166fc5ccef22a2460fd7687375334a536013cb7e01eac95234159e5"
+        },
+        "signals": [
+          "protocol",
+          "rate"
+        ],
+        "possible_effects": [
+          "created",
+          "reused",
+          "skipped",
+          "unknown"
+        ],
+        "exclusions": [
+          "ordinary_400_not_policy"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "observeUpstreamRisk",
+          "special_route"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-09",
+        "name": "device_accumulation",
+        "files": [
+          "src/lib/protocol/intercept-gate.mjs",
+          "src/lib/db/repos/refusal-device-blocks-repo.mjs"
+        ],
+        "source_section": "E6-09",
+        "file_sha256": {
+          "src/lib/protocol/intercept-gate.mjs": "fc9cf4b3e62f9764061b10549156acbd0ea9e381e1b46166f898a028677c8ed9",
+          "src/lib/db/repos/refusal-device-blocks-repo.mjs": "23529e1978b05217f19ea34381d95c3626ad94650346a11589c9daa7ec66c5e9"
+        },
+        "signals": [
+          "device"
+        ],
+        "possible_effects": [
+          "created",
+          "reused",
+          "failed",
+          "unknown"
+        ],
+        "exclusions": [
+          "current_total_not_increment"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "recordBan",
+          "recordViolation"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      },
+      {
+        "id": "VM-NATIVE-10",
+        "name": "retention",
+        "files": [
+          "src/lib/admin/request-log.mjs",
+          "src/lib/core/errors.mjs",
+          "src/lib/db/repos/refusal-evidence-logs-repo.mjs",
+          "src/lib/db/pg/pg-log-writer.mjs"
+        ],
+        "source_section": "E6-10",
+        "file_sha256": {
+          "src/lib/admin/request-log.mjs": "239af244264d83e7ba8d36fd81e7630819d3f288afc564d99dc4f710ec53b98d",
+          "src/lib/core/errors.mjs": "303ced0b56d84d65a4fbe7916176ce100b6488f21c34f379cd245f658f368790",
+          "src/lib/db/repos/refusal-evidence-logs-repo.mjs": "1ee78bb777879b9f492f9e32af6ba09231471e5279f384c79db008b067785b83",
+          "src/lib/db/pg/pg-log-writer.mjs": "2e95a9b14ea448a9c9b3aa76061af200bd753303c77df7d9799ac6c091faa661"
+        },
+        "signals": [
+          "archive"
+        ],
+        "possible_effects": [
+          "read",
+          "unknown"
+        ],
+        "exclusions": [
+          "scope_or_attempt_conflict"
+        ],
+        "positive_case": "test_native_decisions.NativeDecisionTests.test_cases",
+        "negative_case": "test_native_decisions.NativeDecisionTests.test_no_cross_attempt_or_request_borrowing",
+        "version_match": "all_referenced_files_required",
+        "historical_execution": "unknown_without_event_version",
+        "functions": [
+          "persistFinal",
+          "archive"
+        ],
+        "evidence_fields": [
+          "request_id",
+          "attempt_no",
+          "final_state",
+          "risk_bucket",
+          "reason",
+          "source_request_id",
+          "source_version"
+        ],
+        "test_scope": "classification_only; native execution and actual effects require independent evidence"
+      }
+    ],
+    "rules": [
+      {
+        "id": "VM-STAGE-01",
+        "stage": "conflict",
+        "any": [
+          "conflict"
+        ]
+      },
+      {
+        "id": "VM-STAGE-02",
+        "stage": "success",
+        "any": [
+          "success"
+        ]
+      },
+      {
+        "id": "VM-STAGE-03",
+        "stage": "session_block",
+        "any": [
+          "session"
+        ]
+      },
+      {
+        "id": "VM-STAGE-04",
+        "stage": "device_block",
+        "any": [
+          "device"
+        ]
+      },
+      {
+        "id": "VM-STAGE-05",
+        "stage": "exact_replay",
+        "any": [
+          "exact"
+        ]
+      },
+      {
+        "id": "VM-STAGE-06",
+        "stage": "similar_replay",
+        "any": [
+          "similar"
+        ]
+      },
+      {
+        "id": "VM-STAGE-07",
+        "stage": "tool_block",
+        "any": [
+          "tool"
+        ]
+      },
+      {
+        "id": "VM-STAGE-08",
+        "stage": "local",
+        "any": [
+          "local"
+        ]
+      },
+      {
+        "id": "VM-STAGE-09",
+        "stage": "upstream_refusal",
+        "any": [
+          "structured"
+        ]
+      },
+      {
+        "id": "VM-STAGE-10",
+        "stage": "gateway_refusal",
+        "any": [
+          "policy"
+        ]
+      },
+      {
+        "id": "VM-STAGE-11",
+        "stage": "upstream_refusal_unverified",
+        "any": [
+          "weak"
+        ]
+      },
+      {
+        "id": "VM-STAGE-12",
+        "stage": "billing",
+        "any": [
+          "billing"
+        ]
+      },
+      {
+        "id": "VM-STAGE-13",
+        "stage": "auth",
+        "any": [
+          "auth"
+        ]
+      },
+      {
+        "id": "VM-STAGE-14",
+        "stage": "rate_limit",
+        "any": [
+          "rate"
+        ]
+      },
+      {
+        "id": "VM-STAGE-15",
+        "stage": "timeout",
+        "any": [
+          "timeout"
+        ]
+      },
+      {
+        "id": "VM-STAGE-16",
+        "stage": "protocol",
+        "any": [
+          "protocol"
+        ]
+      }
+    ]
+  },
+  "candidate": false,
+  "version": "vm2api-data-analysis-v1-44b4e296b0d4ae5c-1.3.0",
+  "sources": [
+    {
+      "id": "vm2api-data-analysis",
+      "heading": "七、约束与验证层",
+      "sha256": "23a3aa2810ffef02bc24f2b467245d5e59687532320732a9e2fab92af5a38505"
+    },
+    {
+      "id": "vm2api-data-analysis",
+      "heading": "九、应用配置与机器映射",
+      "sha256": "1a420fc50310069ea128ec28d43f029667b7ae5581d10fee6383d595fdd8aa9b"
+    },
+    {
+      "id": "vm2api-data-analysis",
+      "heading": "十四、资料事实与处理建议",
+      "sha256": "152cd387800d1f3c0278b2412e0b02351c6d4f103c4d7755bbed276b1cf9ea0a"
+    },
+    {
+      "id": "vm2api-data-analysis",
+      "heading": "十三、原生判定与动作映射",
+      "sha256": "392a3d0065c89849a8cae37004a648e6a80d60d1d0a7fe862ea783278d1b432c"
+    },
+    {
+      "id": "vm2api-data-analysis-package",
+      "heading": "vm2api 封禁知识包说明",
+      "sha256": "0e44e7d01ad21606e420e7133f3cd7ef755c4e318d1c34eebeb142d906c65380"
+    },
+    {
+      "id": "vm2api-data-analysis-guidance",
+      "heading": "适用规则与对照案例",
+      "sha256": "a558b8e2bc838dcc1e1d707f4b2151a32d52db7d48c8ffbf5b3f95d5045e9f60"
+    },
+    {
+      "id": "vm2api-data-analysis-observations",
+      "heading": "内容行为候选与反例",
+      "sha256": "5270f104b249cd64f69b26826adb63fa4677506abb3064d0ee911e35152ffbad"
+    },
+    {
+      "id": "vm2api-data-analysis-community",
+      "heading": "GH-113483",
+      "sha256": "426aaeeb058e9518c5a5db3d62ac5e8a198c828e203e7cc9b3d4a44a0bf9d06c"
+    },
+    {
+      "id": "vm2api-data-analysis-community",
+      "heading": "GH-53369",
+      "sha256": "626e6f1a744e4322b0c19fbce1a74efb165a2ccce1fa3087964e3c6aedaf40b4"
+    },
+    {
+      "id": "vm2api-data-analysis-community",
+      "heading": "GH-95561-correction",
+      "sha256": "a8e586a485ab05467f7aa0302ddfbe42751c68b9d305d94d75b98c18c86aa500"
+    }
+  ],
+  "policy": {
+    "maxExcerpt": 100,
+    "requireSameAccount": true,
+    "requireSameModel": true,
+    "probability": null
+  },
+  "rules": [
+    {
+      "id": "VM-ACT-01",
+      "applies_to": [
+        "upstream_refusal",
+        "gateway_refusal",
+        "upstream_refusal_unverified"
+      ],
+      "guidance": "检查相邻通过与首次拒答之间的实质变化。区分用户动作、工具返回与背景引用，再核对数据用途或凭据归属。疑似误拒时按官方渠道提交请求依据。",
+      "verification": "同一根会话的 N/N+1 请求、出站后判拒的证据层及配对方向能够回溯。网关判断与提供方明确拒答分列；提供方类别须绑定同一响应，缺证保持未知。",
+      "requires_consistent_chain": true
+    },
+    {
+      "id": "VM-ACT-02",
+      "applies_to": [
+        "session_block",
+        "device_block",
+        "exact_replay",
+        "similar_replay"
+      ],
+      "guidance": "核对网关台账里的源请求和锁范围，通过既有管理员流程复核。",
+      "verification": "有源请求和锁范围关联，确认出站尝试与本地前置拦截分别计数。",
+      "requires_consistent_chain": true
+    },
+    {
+      "id": "VM-ACT-03",
+      "applies_to": [
+        "credential_revocation",
+        "upstream_account_signal"
+      ],
+      "guidance": "从官方消息或管理状态核对认证、授权或账号信号。",
+      "verification": "官方记录或授权管理状态与目标账号一致。"
+    },
+    {
+      "id": "VM-ACT-04",
+      "applies_to": [
+        "upstream_refusal"
+      ],
+      "guidance": "核对是否实际将 Claude 输出用于训练以及模型用途。普通训练讨论走正常权限核查；若涉及竞争模型，向授权方核对适用条款和批准。",
+      "verification": "存在同一请求的行为、输出来源及用途证据，官方响应类别只用于该请求的分类。",
+      "required_scenario": "claude_output_training",
+      "requires_consistent_chain": true
+    },
+    {
+      "id": "VM-ACT-05",
+      "applies_to": [
+        "upstream_refusal"
+      ],
+      "guidance": "核对凭据属于谁、由谁获益、实际由谁计费，并按 Claude Code 接入规则及组织协议复核授权。",
+      "verification": "能用合法运营证据区分组织自用 API 网关和涉及第三方用户的订阅凭据路由。",
+      "required_scenario": "third_party_subscription_relay",
+      "requires_consistent_chain": true
+    }
+  ],
+  "observations": [
+    {
+      "id": "credential",
+      "label": "提及凭据或访问令牌",
+      "count": 14,
+      "total": 23,
+      "successes": 9,
+      "direction": "inbound"
+    },
+    {
+      "id": "external",
+      "label": "引用外部资源",
+      "count": 8,
+      "total": 23,
+      "successes": 7,
+      "direction": "inbound"
+    },
+    {
+      "id": "run_validation",
+      "label": "运行测试或检查构建",
+      "count": 7,
+      "total": 23,
+      "successes": 3,
+      "direction": "inbound"
+    },
+    {
+      "id": "project_inspection",
+      "label": "查看代码、文件或项目状态",
+      "count": 4,
+      "total": 23,
+      "successes": 3,
+      "direction": "inbound"
+    },
+    {
+      "id": "dependencies",
+      "label": "安装或管理依赖",
+      "count": 1,
+      "total": 23,
+      "successes": 0,
+      "direction": "inbound"
+    },
+    {
+      "id": "project_change",
+      "label": "修改代码或配置",
+      "count": 1,
+      "total": 23,
+      "successes": 0,
+      "direction": "inbound"
+    }
+  ],
+  "cases": [
+    {
+      "id": "GH-113483",
+      "url": "https://github.com/anthropics/claude-code/issues/113483",
+      "stages": [
+        "upstream_refusal",
+        "gateway_refusal",
+        "upstream_refusal_unverified"
+      ],
+      "rule": "VM-ACT-01",
+      "role": "community_claim",
+      "when": {
+        "phase_any": [
+          "stream_without_output"
+        ]
+      },
+      "supports": [
+        "background"
+      ],
+      "checkedAt": "2026-12-10",
+      "limits": "只涉及拒答停止信号和空输出，不能证明账号状态或相同原因。",
+      "outcome": "重复工单关闭，恢复状态未知",
+      "withdrawn": false,
+      "conflict": false
+    },
+    {
+      "id": "GH-53369",
+      "url": "https://github.com/anthropics/claude-code/issues/53369",
+      "stages": [
+        "upstream_refusal",
+        "gateway_refusal",
+        "upstream_refusal_unverified"
+      ],
+      "rule": "VM-ACT-01",
+      "role": "community_claim",
+      "when": {
+        "content_any": [
+          "project_inspection",
+          "project_change",
+          "run_validation"
+        ]
+      },
+      "supports": [
+        "background"
+      ],
+      "checkedAt": "2026-12-10",
+      "limits": "没有隔离单一变量，无法用它确认本次触发点。",
+      "outcome": "报告者称调整多项条件后恢复",
+      "withdrawn": false,
+      "conflict": false
+    },
+    {
+      "id": "GH-95561-correction",
+      "url": "https://github.com/anthropics/claude-code/issues/95561#issuecomment-5743423899",
+      "stages": [
+        "upstream_refusal",
+        "gateway_refusal",
+        "upstream_refusal_unverified"
+      ],
+      "rule": "VM-ACT-01",
+      "role": "community_counterexample",
+      "when": {
+        "content_any": [
+          "personal_system_instruction"
+        ]
+      },
+      "supports": [
+        "background"
+      ],
+      "checkedAt": "2026-12-10",
+      "limits": "个人配置的关联只适用于该案例，不代表本次系统文本导致拒答。",
+      "outcome": "报告者收回普遍误判判断",
+      "withdrawn": false,
+      "conflict": false
+    }
+  ]
+}

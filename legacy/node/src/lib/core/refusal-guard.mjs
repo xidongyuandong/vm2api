@@ -1743,7 +1743,9 @@ function refusalBlockSuffix(match, policy, provider) {
       }
       const u400Category = isUpstream400Reason(ban) ? upstream400CategoryFromReason(ban) : ''
       return {
-        message: expiresAt ? `此设备已封禁至 ${expiresAt}。` : '此设备已永久封禁。',
+        message:
+          (expiresAt ? `此设备已封禁至 ${expiresAt}。` : '此设备已永久封禁。') +
+          ' 可前往控制台「设备自助解封」(/api/panel/device-recovery/view) 查看拒答根因并自助解封。',
         standalone: true,
         details: {
           reason: 'device',

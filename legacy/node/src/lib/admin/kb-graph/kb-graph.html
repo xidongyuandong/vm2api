@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Claude 拒答本体知识图谱 · Cytoscape.js + Dagre — account-bans-kb</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #475569;
+      --l1: #dc2626;
+      --l2: #d97706;
+      --l3: #2563eb;
+      --l4: #7c3aed;
+      --ok: #059669;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+      height: 100%;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 18px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #0f172a;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--subtle);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      text-decoration: none;
+    }
+    .pill.back:hover { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar input[type="search"], .toolbar select {
+      padding: 5px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    .toolbar input[type="search"]:focus, .toolbar select:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+    .btn {
+      padding: 5px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--subtle); }
+    .btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .btn.l1.active { background: var(--l1); border-color: var(--l1); }
+    .btn.l2.active { background: var(--l2); border-color: var(--l2); }
+    .btn.l3.active { background: var(--l3); border-color: var(--l3); }
+    .btn.l4.active { background: var(--l4); border-color: var(--l4); }
+    .sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+    .chk-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 14px;
+      padding: 14px 18px;
+      height: calc(100vh - 102px);
+      min-height: 620px;
+    }
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 1fr; height: auto; }
+    }
+    .graph-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 580px;
+    }
+    .graph-head {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fcfdff;
+      font-size: 12px;
+    }
+    .breadcrumb {
+      color: var(--ink);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .graph-stats { color: var(--muted); white-space: nowrap; }
+    .cy-wrap { position: relative; flex: 1; min-height: 520px; background: #fbfdff; }
+    #cy { width: 100%; height: 100%; }
+    .zoom-pad {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      gap: 4px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .legend-bar {
+      padding: 7px 14px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+      padding: 15px 16px;
+      overflow-y: auto;
+      height: 100%;
+    }
+    .drawer h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.35; }
+    .drawer h4 { margin: 13px 0 6px; font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 10px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--muted);
+    }
+    .info-box {
+      background: var(--subtle);
+      border-left: 3px solid #2563eb;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+    }
+    .info-box.ok { border-left-color: var(--ok); background: #ecfdf5; }
+    .info-box.warn { border-left-color: var(--l2); background: #fffbeb; }
+    .code-pill {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 6px 9px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+    .case-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .case-item a { color: #1d4ed8; font-weight: 600; text-decoration: none; font-size: 12.5px; }
+    .case-item a:hover { text-decoration: underline; }
+    .case-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .error-banner {
+      margin: 24px auto;
+      max-width: 620px;
+      padding: 18px 20px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      color: #991b1b;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">Cytoscape.js + Dagre</span>
+      <h1>Claude 拒答与封禁本体知识图谱（四层正交因果 DAG）</h1>
+    </div>
+    <div id="top-meta" class="top-meta"></div>
+  </header>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="搜索家族 / 实体 / 案例 / 封禁提示（如 ssh, thinking, Auto）…" style="min-width:255px" />
+    <div id="layer-pills" style="display:flex;gap:5px;flex-wrap:wrap">
+      <button class="btn active" data-layer="all">全部四层 (29)</button>
+      <button class="btn l1" data-layer="primary_root_cause">L1 核心主因 (17)</button>
+      <button class="btn l2" data-layer="client_or_service_bug">L2 缺陷 (4)</button>
+      <button class="btn l3" data-layer="risk_amplifier">L3 放大器 (4)</button>
+      <button class="btn l4" data-layer="cascade_contamination_mode">L4 级联 (4)</button>
+    </div>
+    <span class="sep"></span>
+    <select id="corrob-filter" aria-label="公私域印证筛选">
+      <option value="all">全部印证状态</option>
+      <option value="strong_bidirectional">公私域强双实锤</option>
+      <option value="partial_public_backing">公私域部分互证</option>
+      <option value="public_domain_only">仅公域实证（可预警）</option>
+      <option value="private_observation_only">仅私域观察</option>
+    </select>
+    <select id="layout-sel" aria-label="布局算法">
+      <option value="dagre-lr">Dagre 自左向右（经典因果流）</option>
+      <option value="dagre-tb">Dagre 自上而下（宽屏全景）</option>
+      <option value="breadthfirst">Breadthfirst 层次树</option>
+      <option value="concentric">Concentric 同心圆</option>
+    </select>
+    <label class="chk-lbl"><input id="only-active" type="checkbox" checked /> 仅统计在用案例</label>
+    <button id="btn-clear" class="btn">重置</button>
+    <button id="btn-png" class="btn">导出高清 PNG</button>
+  </div>
+
+  <main id="workspace" class="workspace">
+    <section class="graph-card">
+      <div class="graph-head">
+        <div id="breadcrumb" class="breadcrumb">提示：点击任意节点即可一键高亮全部上游根因与下游封禁提示，并在右侧查看实证解法与公开案例</div>
+        <div id="cy-stats" class="graph-stats">加载中…</div>
+      </div>
+      <div class="cy-wrap">
+        <div id="cy"></div>
+        <div class="zoom-pad">
+          <button id="zoom-in" class="btn" title="放大">＋</button>
+          <button id="zoom-out" class="btn" title="缩小">－</button>
+          <button id="zoom-fit" class="btn" title="适应画布">适应</button>
+        </div>
+      </div>
+      <div class="legend-bar">
+        <span class="legend-item"><i class="dot" style="background:#991b1b"></i>左列：5 大第一性主因家族 / 3 个非主因层</span>
+        <span class="legend-item"><i class="dot" style="background:var(--l1)"></i>L1 核心主因（可独立触发）</span>
+        <span class="legend-item"><i class="dot" style="background:var(--l2)"></i>L2 工具/服务缺陷（非内容违规）</span>
+        <span class="legend-item"><i class="dot" style="background:var(--l3)"></i>L3 非独立放大器</span>
+        <span class="legend-item"><i class="dot" style="background:var(--l4)"></i>L4 级联传播</span>
+        <span class="legend-item"><i class="dot" style="background:#0f172a"></i>右列：11 类 Claude 封禁提示/错误码</span>
+      </div>
+    </section>
+    <aside id="drawer" class="drawer"></aside>
+  </main>
+
+  <script src="./vendor/dagre.min.js"></script>
+  <script src="./vendor/cytoscape.min.js"></script>
+  <script src="./vendor/cytoscape-dagre.js"></script>
+  <script>
+    (function () {
+      const isPanelMode = location.pathname.includes('/api/panel/device-recovery')
+
+      function el(tag, text, cls) {
+        const n = document.createElement(tag)
+        if (text != null) n.textContent = String(text)
+        if (cls) n.className = cls
+        return n
+      }
+
+      function safeExternalUrl(url) {
+        if (typeof url !== 'string') return ''
+        if (/^https:\/\/(?:github\.com|news\.ycombinator\.com|(?:www\.)?anthropic\.com|(?:platform|code|support)\.claude\.com|www\.reddit\.com\/r\/(?:ClaudeAI|ClaudeCode))\//i.test(url)) {
+          return url
+        }
+        return ''
+      }
+
+      function panelToken() {
+        try {
+          for (const store of [localStorage, sessionStorage]) {
+            for (const key of ['kin_console_token', 'panelToken', 'token', 'kin_panel_token', 'authToken']) {
+              const v = (store.getItem(key) || '').trim()
+              if (v && v.startsWith('kin-panel-')) return v
+            }
+          }
+        } catch {}
+        return ''
+      }
+
+      async function loadGraphData() {
+        if (isPanelMode) {
+          const tk = panelToken()
+          if (!tk) throw new Error('未检测到登录凭据（kin-panel-*），请先登录控制台后从【设备自助解封】入口打开。')
+          const resp = await fetch('/api/panel/device-recovery', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer ' + tk,
+            },
+            body: JSON.stringify({ action: 'kb_graph_data' }),
+          })
+          const json = await resp.json().catch(() => ({}))
+          if (!resp.ok) throw new Error(json.error || '无法加载知识图谱数据，请先登录控制台后重试。')
+          return json
+        }
+        const resp = await fetch('./kb-graph-data.json', { cache: 'no-store' })
+        if (!resp.ok) throw new Error('无法读取 ./kb-graph-data.json（HTTP ' + resp.status + '）')
+        return resp.json()
+      }
+
+      function renderOverviewDrawer(drawer, DATA) {
+        drawer.replaceChildren()
+        drawer.append(el('h3', '本体全景与交互说明'))
+        drawer.append(el('p', '数据版本：' + (DATA.checkedAt || '2026-12-29') + ' · 算法：' + (DATA.algorithmVersion || 'v3-orthogonal'), 'case-meta'))
+        const chips = el('div', '', 'chip-row')
+        chips.append(
+          el('span', '总案例 ' + DATA.meta.caseCount, 'chip'),
+          el('span', '在用 ' + DATA.meta.activeCaseCount, 'chip'),
+          el('span', '已淘汰 ' + DATA.meta.screenedOutCount, 'chip'),
+          el('span', '正交实体 ' + DATA.meta.entityCount, 'chip'),
+          el('span', '封禁提示 ' + DATA.meta.banPromptCount, 'chip'),
+        )
+        drawer.append(chips)
+        drawer.append(el('h4', '严格正交四层边界'))
+        for (const key of ['primary_root_cause', 'client_or_service_bug', 'risk_amplifier', 'cascade_contamination_mode']) {
+          const lm = DATA.layers[key]
+          const count = DATA.entities.filter((e) => e.causalLayer === key).length
+          const box = el('div', '', 'info-box')
+          box.style.borderLeftColor = lm.color
+          box.style.background = lm.bg
+          box.append(el('strong', lm.label + '（' + count + ' 个 · ' + lm.badge + '）'), el('div', lm.description, 'case-meta'))
+          drawer.append(box)
+        }
+        drawer.append(el('h4', '快捷用法'))
+        drawer.append(el('div', '1) 点击左侧任意节点，图谱自动高亮其全部上下游因果链路；2) 点击上方 L1/L2/L3/L4 按钮按层聚焦阅读；3) 点击「导出高清 PNG」一键保存当前视图。', 'info-box ok'))
+      }
+
+      function renderEntityDrawer(drawer, entity, DATA, onlyActive) {
+        drawer.replaceChildren()
+        const lm = DATA.layers[entity.causalLayer] || DATA.layers.primary_root_cause
+        drawer.append(el('h3', entity.label))
+        const chips = el('div', '', 'chip-row')
+        const layerChip = el('span', lm.shortLabel + ' · ' + lm.badge, 'chip')
+        layerChip.style.background = lm.bg; layerChip.style.color = lm.color; layerChip.style.borderColor = lm.border
+        chips.append(
+          el('span', entity.id, 'chip'),
+          layerChip,
+          el('span', entity.corroborationLabel, 'chip'),
+          el('span', '在用 ' + entity.activeCaseCount + '/' + entity.caseCount + ' 案', 'chip'),
+        )
+        drawer.append(chips)
+        if (entity.summary) drawer.append(el('p', entity.summary))
+        if (entity.sampleCoreInputs?.length) {
+          drawer.append(el('h4', '精简核心输入特征'))
+          for (const s of entity.sampleCoreInputs.slice(0, 5)) drawer.append(el('code', s, 'code-pill'))
+        }
+        if (entity.tencentUsSolution) {
+          drawer.append(el('h4', 'tencent-us 生产实证解法'))
+          drawer.append(el('div', entity.tencentUsSolution, 'info-box ok'))
+        }
+        if (entity.publicSolution) {
+          drawer.append(el('h4', '公域 UGC 验证解法'))
+          drawer.append(el('div', entity.publicSolution, 'info-box'))
+        }
+        const linked = DATA.cases.filter((c) => entity.caseIds.includes(c.id) && (!onlyActive || c.isActive))
+        drawer.append(el('h4', '关联公开案例（按日期倒排 · ' + linked.length + ' 条）'))
+        if (!linked.length) {
+          drawer.append(el('div', '当前筛选下无独立公开封禁案例（若为第三层放大器属诚实标注）。', 'info-box warn'))
+        }
+        for (const c of linked.slice(0, 12)) {
+          const card = el('div', '', 'case-item')
+          const a = el('a', c.date + ' · ' + c.id + ' — ' + c.title)
+          const href = safeExternalUrl(c.url)
+          if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer' }
+          card.append(a, el('div', c.platform + ' · ' + c.freshnessLabel + ' · 热度 ' + c.engagementScore + ' · ' + c.precision, 'case-meta'))
+          if (c.remediation) card.append(el('div', '解法：' + c.remediation, 'case-meta'))
+          drawer.append(card)
+        }
+      }
+
+      function renderPromptDrawer(drawer, prompt, DATA, onlyActive) {
+        drawer.replaceChildren()
+        drawer.append(el('h3', prompt.id + ' · ' + prompt.label))
+        const chips = el('div', '', 'chip-row')
+        if (prompt.errorCode) chips.append(el('span', '错误码: ' + prompt.errorCode, 'chip'))
+        if (prompt.stopReason) chips.append(el('span', 'stop_reason: ' + prompt.stopReason, 'chip'))
+        chips.append(el('span', '在用 ' + prompt.activeCaseCount + '/' + prompt.caseCount + ' 案', 'chip'))
+        drawer.append(chips)
+        if (prompt.canonicalText) {
+          drawer.append(el('h4', '典型官方 / 客户端封禁提示'))
+          drawer.append(el('code', prompt.canonicalText, 'code-pill'))
+        }
+        const linked = DATA.cases.filter((c) => c.banPromptIds.includes(prompt.id) && (!onlyActive || c.isActive))
+        drawer.append(el('h4', '命中该提示的公开案例（' + linked.length + ' 条）'))
+        for (const c of linked.slice(0, 12)) {
+          const card = el('div', '', 'case-item')
+          const a = el('a', c.date + ' · ' + c.id + ' — ' + c.title)
+          const href = safeExternalUrl(c.url)
+          if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer' }
+          card.append(a, el('div', c.freshnessLabel + ' · 子因: ' + c.subRootCauseIds.join(', '), 'case-meta'))
+          drawer.append(card)
+        }
+      }
+
+      function renderFamilyDrawer(drawer, fam, DATA) {
+        drawer.replaceChildren()
+        drawer.append(el('h3', fam.label))
+        const chips = el('div', '', 'chip-row')
+        chips.append(el('span', fam.id, 'chip'), el('span', fam.entityCount + ' 个子因', 'chip'), el('span', fam.caseCount + ' 条关联案例', 'chip'))
+        drawer.append(chips)
+        if (fam.summary) drawer.append(el('p', fam.summary))
+        const kids = DATA.entities.filter((e) => e.parentRootCauseId === fam.id)
+        drawer.append(el('h4', '下属二级子因（点击下方或左侧节点下钻）'))
+        for (const e of kids) {
+          const card = el('div', '', 'case-item')
+          card.append(el('strong', e.id + ' · ' + e.shortLabel), el('div', e.corroborationLabel + ' · 在用 ' + e.activeCaseCount + '/' + e.caseCount + ' 案', 'case-meta'))
+          drawer.append(card)
+        }
+      }
+
+      async function boot() {
+        const drawer = document.getElementById('drawer')
+        const topMeta = document.getElementById('top-meta')
+        let DATA
+        try {
+          DATA = await loadGraphData()
+        } catch (err) {
+          const ws = document.getElementById('workspace')
+          ws.replaceChildren(el('div', err.message || '知识图谱加载失败', 'error-banner'))
+          return
+        }
+
+        topMeta.replaceChildren(
+          el('span', '在用 ' + DATA.meta.activeCaseCount + '/' + DATA.meta.caseCount + ' 案', 'pill'),
+          el('span', '29 正交实体 · 11 封禁提示', 'pill'),
+          el('span', '更新 ' + (DATA.checkedAt || ''), 'pill'),
+        )
+        if (isPanelMode) {
+          const back = el('a', '← 返回设备自助解封', 'pill back')
+          back.href = '/api/panel/device-recovery/view'
+          topMeta.append(back)
+        }
+
+        cytoscape.use(window.cytoscapeDagre)
+        const qInput = document.getElementById('q')
+        const corrobSel = document.getElementById('corrob-filter')
+        const layoutSel = document.getElementById('layout-sel')
+        const onlyActiveChk = document.getElementById('only-active')
+        const breadcrumb = document.getElementById('breadcrumb')
+        const statsEl = document.getElementById('cy-stats')
+        const layerBtns = Array.from(document.querySelectorAll('#layer-pills button'))
+
+        let activeLayer = 'all'
+        let cy = null
+
+        function buildElements() {
+          const corrob = corrobSel.value
+          const onlyActive = onlyActiveChk.checked
+          const visibleEntities = DATA.entities.filter((e) => {
+            if (activeLayer !== 'all' && e.causalLayer !== activeLayer) return false
+            if (corrob !== 'all' && e.corroborationStatus !== corrob) return false
+            return true
+          })
+          const visibleEntIds = new Set(visibleEntities.map((e) => e.id))
+          const usedFamilies = new Set(visibleEntities.map((e) => e.parentRootCauseId).filter(Boolean))
+          const usedLayerRoots = new Set(visibleEntities.filter((e) => !e.parentRootCauseId).map((e) => e.causalLayer))
+
+          const elements = []
+          for (const fam of DATA.families) {
+            if (!usedFamilies.has(fam.id)) continue
+            elements.push({
+              data: { id: fam.id, label: fam.shortLabel, kind: 'family', color: '#991b1b', rank: 0, searchText: (fam.id + ' ' + fam.label).toLowerCase() },
+            })
+          }
+          for (const lid of ['client_or_service_bug', 'risk_amplifier', 'cascade_contamination_mode']) {
+            if (!usedLayerRoots.has(lid)) continue
+            const lm = DATA.layers[lid]
+            elements.push({
+              data: { id: 'LAYER_' + lid, label: lm.shortLabel, kind: 'layer', color: lm.color, rank: 0, searchText: lm.label.toLowerCase() },
+            })
+          }
+
+          for (const e of visibleEntities) {
+            const lm = DATA.layers[e.causalLayer]
+            const cnt = onlyActive ? e.activeCaseCount : e.caseCount
+            elements.push({
+              data: {
+                id: e.id,
+                label: e.shortLabel + ' (' + cnt + ')',
+                kind: 'entity',
+                color: lm.color,
+                bg: lm.bg,
+                rank: 1,
+                searchText: (e.id + ' ' + e.label + ' ' + e.summary + ' ' + e.caseIds.join(' ') + ' ' + (e.sampleCoreInputs || []).join(' ')).toLowerCase(),
+              },
+            })
+            const parentId = e.parentRootCauseId || ('LAYER_' + e.causalLayer)
+            elements.push({
+              data: { id: 'pe_' + parentId + '_' + e.id, source: parentId, target: e.id, kind: 'hierarchy', color: lm.color },
+            })
+          }
+
+          const visibleEdges = DATA.entityPromptEdges.filter((ed) => {
+            if (!visibleEntIds.has(ed.source)) return false
+            const w = onlyActive ? ed.activeWeight : ed.weight
+            return w > 0
+          })
+          const usedPromptIds = new Set(visibleEdges.map((ed) => ed.target))
+          for (const p of DATA.banPrompts) {
+            if (activeLayer !== 'all' || corrob !== 'all') {
+              if (!usedPromptIds.has(p.id)) continue
+            }
+            const cnt = onlyActive ? p.activeCaseCount : p.caseCount
+            elements.push({
+              data: {
+                id: p.id,
+                label: p.id.replace('BP-', '') + '\n' + p.shortLabel.slice(0, 14) + ' (' + cnt + ')',
+                kind: 'prompt',
+                color: '#0f172a',
+                rank: 2,
+                searchText: (p.id + ' ' + p.label + ' ' + p.errorCode).toLowerCase(),
+              },
+            })
+          }
+
+          visibleEdges.forEach((ed, idx) => {
+            const ent = DATA.entities.find((x) => x.id === ed.source)
+            const w = onlyActive ? ed.activeWeight : ed.weight
+            elements.push({
+              data: {
+                id: 'ce_' + idx,
+                source: ed.source,
+                target: ed.target,
+                weight: w,
+                kind: 'causal',
+                color: DATA.layers[ent.causalLayer].color,
+              },
+            })
+          })
+          return elements
+        }
+
+        function layoutOptions(mode) {
+          if (mode === 'dagre-tb') return { name: 'dagre', rankDir: 'TB', rankSep: 95, nodeSep: 16, edgeSep: 8, padding: 24 }
+          if (mode === 'breadthfirst') return { name: 'breadthfirst', directed: true, spacingFactor: 1.12, padding: 24 }
+          if (mode === 'concentric') return { name: 'concentric', padding: 24, concentric: (n) => 3 - (n.data('rank') || 0), levelWidth: () => 1 }
+          return { name: 'dagre', rankDir: 'LR', rankSep: 150, nodeSep: 12, edgeSep: 6, padding: 24 }
+        }
+
+        function rebuildGraph() {
+          const elements = buildElements()
+          if (cy) cy.destroy()
+          cy = cytoscape({
+            container: document.getElementById('cy'),
+            elements,
+            minZoom: 0.22,
+            maxZoom: 2.8,
+            wheelSensitivity: 0.25,
+            style: [
+              {
+                selector: 'node[kind="family"], node[kind="layer"]',
+                style: {
+                  shape: 'round-rectangle',
+                  'background-color': 'data(color)',
+                  color: '#ffffff',
+                  label: 'data(label)',
+                  'text-valign': 'center',
+                  'text-halign': 'center',
+                  'text-wrap': 'wrap',
+                  'text-max-width': '145px',
+                  'font-size': 12,
+                  'font-weight': 700,
+                  width: 160,
+                  height: 38,
+                  padding: '6px',
+                },
+              },
+              {
+                selector: 'node[kind="entity"]',
+                style: {
+                  shape: 'round-rectangle',
+                  'background-color': '#ffffff',
+                  'border-color': 'data(color)',
+                  'border-width': 2,
+                  color: '#0f172a',
+                  label: 'data(label)',
+                  'text-valign': 'center',
+                  'text-halign': 'center',
+                  'text-wrap': 'wrap',
+                  'text-max-width': '208px',
+                  'font-size': 11.5,
+                  'font-weight': 600,
+                  width: 224,
+                  height: 32,
+                },
+              },
+              {
+                selector: 'node[kind="prompt"]',
+                style: {
+                  shape: 'round-rectangle',
+                  'background-color': '#0f172a',
+                  color: '#ffffff',
+                  label: 'data(label)',
+                  'text-valign': 'center',
+                  'text-halign': 'center',
+                  'text-wrap': 'wrap',
+                  'text-max-width': '180px',
+                  'font-size': 10.5,
+                  'font-weight': 600,
+                  width: 192,
+                  height: 44,
+                },
+              },
+              {
+                selector: 'edge[kind="hierarchy"]',
+                style: {
+                  'curve-style': 'bezier',
+                  'line-color': 'data(color)',
+                  'target-arrow-color': 'data(color)',
+                  'target-arrow-shape': 'triangle',
+                  'arrow-scale': 0.85,
+                  width: 1.5,
+                  opacity: 0.42,
+                },
+              },
+              {
+                selector: 'edge[kind="causal"]',
+                style: {
+                  'curve-style': 'bezier',
+                  'line-color': 'data(color)',
+                  'target-arrow-color': 'data(color)',
+                  'target-arrow-shape': 'triangle',
+                  'arrow-scale': 0.9,
+                  width: 'mapData(weight, 1, 10, 1.3, 4.2)',
+                  opacity: 0.48,
+                },
+              },
+              { selector: '.dimmed', style: { opacity: 0.1 } },
+              { selector: '.highlighted', style: { opacity: 1, 'z-index': 99 } },
+              { selector: 'node.selected-focus', style: { 'border-width': 3.5, 'border-color': '#0f172a' } },
+              { selector: 'edge.highlighted', style: { opacity: 0.95, width: 3 } },
+            ],
+          })
+
+          cy.layout(layoutOptions(layoutSel.value)).run()
+          cy.fit(undefined, 22)
+          statsEl.textContent = cy.nodes().length + ' 节点 · ' + cy.edges().length + ' 条因果边'
+          breadcrumb.textContent = '当前视图：' + (activeLayer === 'all' ? '全部四层正交全景' : DATA.layers[activeLayer].label) + '（点击任意节点追踪上下游因果链）'
+
+          cy.on('tap', 'node', (evt) => {
+            const node = evt.target
+            const preds = node.predecessors()
+            const succs = node.successors()
+            const lineage = preds.union(succs).union(node)
+            cy.elements().removeClass('highlighted selected-focus').addClass('dimmed')
+            lineage.removeClass('dimmed').addClass('highlighted')
+            node.addClass('selected-focus')
+
+            const id = node.id()
+            const onlyActive = onlyActiveChk.checked
+            const ent = DATA.entities.find((e) => e.id === id)
+            if (ent) {
+              const promptNames = succs.nodes('[kind="prompt"]').map((n) => n.id().replace('BP-', ''))
+              breadcrumb.textContent =
+                '因果链追踪：' + (ent.parentRootCauseLabel || DATA.layers[ent.causalLayer].shortLabel) +
+                ' → ' + ent.id + '（' + ent.shortLabel + '）→ ' + (promptNames.length ? promptNames.join(' / ') : '无直接提示连边')
+              return renderEntityDrawer(drawer, ent, DATA, onlyActive)
+            }
+            const pr = DATA.banPrompts.find((p) => p.id === id)
+            if (pr) {
+              const upCount = preds.nodes('[kind="entity"]').length
+              breadcrumb.textContent = '反向溯源：命中 ' + pr.id + ' 的上游正交实体共 ' + upCount + ' 个'
+              return renderPromptDrawer(drawer, pr, DATA, onlyActive)
+            }
+            const fam = DATA.families.find((f) => f.id === id)
+            if (fam) {
+              breadcrumb.textContent = '主因家族总览：' + fam.label + '（下属 ' + fam.entityCount + ' 个子因）'
+              return renderFamilyDrawer(drawer, fam, DATA)
+            }
+            renderOverviewDrawer(drawer, DATA)
+          })
+
+          cy.on('tap', (evt) => {
+            if (evt.target === cy) {
+              cy.elements().removeClass('dimmed highlighted selected-focus')
+              breadcrumb.textContent = '提示：点击任意节点即可一键高亮全部上游根因与下游封禁提示'
+              renderOverviewDrawer(drawer, DATA)
+            }
+          })
+
+          applySearch()
+        }
+
+        function applySearch() {
+          if (!cy) return
+          const q = qInput.value.trim().toLowerCase()
+          if (!q) {
+            cy.elements().removeClass('dimmed highlighted selected-focus')
+            return
+          }
+          const hits = cy.nodes().filter((n) => (n.data('searchText') || n.data('label') || '').toLowerCase().includes(q))
+          if (!hits.length) {
+            breadcrumb.textContent = '未匹配到包含 “' + q + '” 的节点'
+            return
+          }
+          const focus = hits.union(hits.predecessors()).union(hits.successors())
+          cy.elements().removeClass('highlighted selected-focus').addClass('dimmed')
+          focus.removeClass('dimmed').addClass('highlighted')
+          hits.addClass('selected-focus')
+          cy.fit(focus, 45)
+          breadcrumb.textContent = '搜索命中 ' + hits.length + ' 个节点（已自动聚焦上下游因果链）'
+        }
+
+        for (const btn of layerBtns) {
+          btn.addEventListener('click', () => {
+            layerBtns.forEach((b) => b.classList.remove('active'))
+            btn.classList.add('active')
+            activeLayer = btn.dataset.layer
+            rebuildGraph()
+          })
+        }
+        qInput.addEventListener('input', applySearch)
+        corrobSel.addEventListener('change', rebuildGraph)
+        onlyActiveChk.addEventListener('change', rebuildGraph)
+        layoutSel.addEventListener('change', () => {
+          if (!cy) return
+          cy.layout(layoutOptions(layoutSel.value)).run()
+          cy.fit(undefined, 22)
+        })
+        document.getElementById('zoom-in').addEventListener('click', () => cy?.zoom({ level: cy.zoom() * 1.22, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }))
+        document.getElementById('zoom-out').addEventListener('click', () => cy?.zoom({ level: cy.zoom() / 1.22, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }))
+        document.getElementById('zoom-fit').addEventListener('click', () => cy?.fit(undefined, 22))
+        document.getElementById('btn-clear').addEventListener('click', () => {
+          qInput.value = ''
+          corrobSel.value = 'all'
+          onlyActiveChk.checked = true
+          activeLayer = 'all'
+          layerBtns.forEach((b) => b.classList.toggle('active', b.dataset.layer === 'all'))
+          renderOverviewDrawer(drawer, DATA)
+          rebuildGraph()
+        })
+        document.getElementById('btn-png').addEventListener('click', () => {
+          if (!cy) return
+          const uri = cy.png({ full: true, scale: 2, bg: '#ffffff' })
+          const a = document.createElement('a')
+          a.href = uri
+          a.download = 'account-bans-kb-cytoscape-' + activeLayer + '.png'
+          a.click()
+        })
+
+        function focusNodeById(targetId) {
+          if (!cy || !targetId) return false
+          const node = cy.getElementById(targetId)
+          if (!node || !node.length) return false
+          const preds = node.predecessors()
+          const succs = node.successors()
+          const lineage = preds.union(succs).union(node)
+          cy.elements().removeClass('highlighted selected-focus').addClass('dimmed')
+          lineage.removeClass('dimmed').addClass('highlighted')
+          node.addClass('selected-focus')
+          cy.fit(lineage, 48)
+          const onlyActive = onlyActiveChk.checked
+          const ent = DATA.entities.find((e) => e.id === targetId)
+          if (ent) {
+            const promptNames = succs.nodes('[kind="prompt"]').map((n) => n.id().replace('BP-', ''))
+            breadcrumb.textContent =
+              '因果链定位：' + (ent.parentRootCauseLabel || DATA.layers[ent.causalLayer].shortLabel) +
+              ' → ' + ent.id + '（' + ent.shortLabel + '）→ ' + (promptNames.length ? promptNames.join(' / ') : '无直接提示连边')
+            renderEntityDrawer(drawer, ent, DATA, onlyActive)
+            return true
+          }
+          const pr = DATA.banPrompts.find((p) => p.id === targetId)
+          if (pr) {
+            breadcrumb.textContent = '反向溯源：命中 ' + pr.id + ' 的上游正交实体共 ' + preds.nodes('[kind="entity"]').length + ' 个'
+            renderPromptDrawer(drawer, pr, DATA, onlyActive)
+            return true
+          }
+          const fam = DATA.families.find((f) => f.id === targetId)
+          if (fam) {
+            breadcrumb.textContent = '主因家族总览：' + fam.label + '（下属 ' + fam.entityCount + ' 个子因）'
+            renderFamilyDrawer(drawer, fam, DATA)
+            return true
+          }
+          return false
+        }
+
+        renderOverviewDrawer(drawer, DATA)
+        rebuildGraph()
+        const initialFocus = (new URLSearchParams(location.search).get('focus') || '').trim()
+        if (initialFocus && /^[A-Z0-9_-]{3,64}$/.test(initialFocus)) {
+          focusNodeById(initialFocus)
+        }
+      }
+
+      boot()
+    })()
+  </script>
+</body>
+</html>

@@ -10,6 +10,7 @@ import {
   validateAnthropicRoutingPatch,
 } from '../protocol/anthropic-brand-sanitizer.mjs'
 import fs from 'node:fs'
+import { recoveryRoute, serveRecoveryPage, serveKbGraphPage, serveKbGraphVendor } from './panel-recovery.mjs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
@@ -3056,6 +3057,11 @@ export function createPanelHandler(ctx) {
       return handleGeminiCragShop(req, res, url, route)
     }
 
+    if (req.method === 'GET' && p === '/api/panel/device-recovery/view') return serveRecoveryPage(res)
+    if (req.method === 'GET' && p === '/api/panel/device-recovery/kb-graph') return serveKbGraphPage(res)
+    if (req.method === 'GET' && p.startsWith('/api/panel/device-recovery/kb-graph/vendor/')) {
+      return serveKbGraphVendor(res, p.slice('/api/panel/device-recovery/kb-graph/vendor/'.length))
+    }
     if (p.startsWith('/api/panel')) {
       const delegated = req[INTEGRATION_DELEGATED] === true
       if (delegated) {
@@ -3079,6 +3085,9 @@ export function createPanelHandler(ctx) {
             }).body,
           )
         }
+      }
+      if (p === '/api/panel/device-recovery') {
+        return recoveryRoute(req, res, getPgPool(), extractPanelToken(req), readBody, json)
       }
       if (req.method === 'GET' && p === '/api/panel/me') {
         const me = mePayload(req)
