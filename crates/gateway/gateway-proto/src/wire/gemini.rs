@@ -2704,10 +2704,6 @@ impl GeminiStreamEncoder {
         Self::new(false)
     }
 
-    pub fn is_alt_sse(&self) -> bool {
-        self.alt_sse
-    }
-
     fn effective_response_id(&mut self) -> String {
         if self.response_id.is_empty() {
             self.response_id = ResponseIds::default().synth("resp_", 0);
@@ -2862,7 +2858,9 @@ impl ClientStreamEncoder for GeminiStreamEncoder {
                     self.model = model;
                 }
             }
-            FlatStreamEvent::ThinkingStart { .. } | FlatStreamEvent::TextCitation { .. } => {}
+            FlatStreamEvent::ThinkingStart { .. }
+            | FlatStreamEvent::TextCitation { .. }
+            | FlatStreamEvent::ItemMeta { .. } => {}
             FlatStreamEvent::SealedThinking {
                 sealed:
                     SealedBlob::Opaque {

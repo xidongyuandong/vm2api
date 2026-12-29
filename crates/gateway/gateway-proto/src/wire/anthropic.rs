@@ -101,6 +101,8 @@ pub fn anthropic_signature_owner_key(raw: &str) -> Option<String> {
     Some(hex_encode_lower(&digest)[..32].to_owned())
 }
 
+pub const FOREIGN_ANTHROPIC_SIG_OWNER: &str = "__foreign__";
+
 /// Binds an upstream Anthropic `thinking.signature` or `redacted_thinking.data` payload to its
 /// issuing `account_id` without mutating wire signature bytes (#69 #2).
 pub fn record_anthropic_signature_owner(raw_sig_or_data: &str, account_id: &str) {
@@ -127,6 +129,16 @@ pub fn record_anthropic_signature_owner(raw_sig_or_data: &str, account_id: &str)
             }
             guard.order.push_back(key);
         }
+    }
+}
+
+/// Marks an unowned inbound Anthropic `thinking.signature` as foreign after an upstream
+/// `400 Invalid signature in thinking` rejection so follow-up turns in `compat` mode
+/// proactively replace it without repeating the 400 roundtrip, while never overwriting
+/// an already-recorded real account owner.
+pub fn record_foreign_anthropic_signature_if_unknown(raw_sig_or_data: &str) {
+    if lookup_anthropic_signature_owner(raw_sig_or_data).is_none() {
+        record_anthropic_signature_owner(raw_sig_or_data, FOREIGN_ANTHROPIC_SIG_OWNER);
     }
 }
 
@@ -716,6 +728,16 @@ impl AnthropicWireParser {
         headers: &HeaderMap,
         count_tokens: bool,
     ) -> Result<RoutingFacts, WireError> {
+        self.extract_facts_and_cch(raw, headers, count_tokens)
+            .map(|(facts, _)| facts)
+    }
+
+    pub(crate) fn extract_facts_and_cch(
+        &self,
+        raw: &[u8],
+        headers: &HeaderMap,
+        count_tokens: bool,
+    ) -> Result<(RoutingFacts, Option<bool>), WireError> {
         let is_count = count_tokens || is_count_tokens_header(headers);
         extract_anthropic_facts_streaming(raw, headers, is_count)
     }

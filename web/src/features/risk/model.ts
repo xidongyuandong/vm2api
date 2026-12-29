@@ -89,6 +89,10 @@ export const PASS_REASONS: Record<string, { label: string; hint: string }> = {
   },
   regex: { label: '正则未命中', hint: '决策模型关闭或跳过' },
   'fail-open': { label: '模型故障放行', hint: '打分失败，按失败放行出站' },
+  'user-empty': {
+    label: '无用户输入豁免',
+    hint: '本轮无新增用户文本（如纯工具结果续写），跳过模型打分',
+  },
   classifier: {
     label: '内置分类器豁免',
     hint: '自动模式分类器侧请求，跳过内容规则与模型审核',
@@ -217,17 +221,6 @@ const REFUSAL_MATCH: Record<string, string> = {
   refusal_similar: '近似正文',
   refusal_device: '设备或会话封禁',
   refusal_session: '封禁会话',
-}
-
-const STAGE_TO_VIA: Record<string, string> = {
-  distill: 'distill-detect',
-  'hard-regex': 'hard-regex',
-  refusal: 'refusal-guard',
-  jev: 'jev',
-}
-
-export function stageViaFilter(stage: string): string | undefined {
-  return STAGE_TO_VIA[stage]
 }
 
 /** The part of the stored block message that says why: `nsfw: 关键词`. */
@@ -427,18 +420,6 @@ export function formatBanStatusBadge(
     label: `封禁中 ${fmtCountdown(leftMs)}`,
     tone: 'warn',
   }
-}
-
-export function formatDeviceBanSummary(
-  ban: AggregatedDeviceBanState | null | undefined,
-  nowMs = Date.now()
-): string {
-  const badge = formatBanStatusBadge(ban, nowMs)
-  if (!ban || !badge.active) return '未封禁'
-  const parts = [badge.label]
-  if (ban.tier_label) parts.push(ban.tier_label)
-  if (ban.violations > 0) parts.push(`${ban.violations} 次违规`)
-  return parts.join(' · ')
 }
 
 export function countActiveBans(

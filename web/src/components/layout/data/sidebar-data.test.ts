@@ -1,7 +1,17 @@
+import { VIEW_TITLES, type ViewId } from '@/config/nav'
 import { describe, expect, it } from 'vitest'
 import { homePathFor, navGroupsFor, visibleNavGroups } from './sidebar-data'
 
 describe('sidebar permissions', () => {
+  it('uses the page titles for built-in navigation and search', () => {
+    for (const group of navGroupsFor(null, [])) {
+      for (const item of group.items) {
+        const view = String(item.url).slice(1) as ViewId
+        expect(item.title).toBe(VIEW_TITLES[view])
+      }
+    }
+  })
+
   it('does not treat an explicit empty view list as unrestricted', () => {
     expect(navGroupsFor([])).toEqual([])
   })
@@ -30,54 +40,27 @@ describe('sidebar permissions', () => {
       '/logs',
     ])
     // 账号生命周期是独立视图：裸 `vm` 不再带出它，归一后的 `/me` 会补上。
-    expect(groups[1].items.map((item) => item.url)).toEqual([
-      '/vm',
-      '/api/panel/device-recovery/view',
-    ])
+    expect(groups[1].items.map((item) => item.url)).toEqual(['/vm'])
     expect(
       navGroupsFor(['vm', 'lifecycles'])[0].items.map((item) => item.url)
-    ).toEqual(['/vm', '/lifecycles', '/api/panel/device-recovery/view'])
+    ).toEqual(['/vm', '/lifecycles'])
   })
 
-  it('consolidates 自助解封 under 资源 as a full-page entry for user and admin, hidden for super and empty views', () => {
-    const userGroups = navGroupsFor(['vm', 'keys', 'logs'], undefined, 'user')
-    const resourceGroup = userGroups.find((g) => g.title === '资源')
-    expect(resourceGroup).toBeDefined()
-    const recoveryItems = userGroups
-      .flatMap((g) => g.items)
-      .filter((item) => item.url === '/api/panel/device-recovery/view')
-    expect(recoveryItems).toHaveLength(1)
-    expect(recoveryItems[0]).toMatchObject({
-      title: '自助解封',
-      url: '/api/panel/device-recovery/view',
-      fullPage: true,
-      requiredView: 'vm',
-    })
-
-    const adminGroups = visibleNavGroups({ role: 'admin', views: ['overview', 'vm'] })
-    expect(
-      adminGroups
-        .find((g) => g.title === '资源')
-        ?.items.some((item) => item.url === '/api/panel/device-recovery/view')
-    ).toBe(true)
-
-    const superGroups = visibleNavGroups({ role: 'super', views: ['overview', 'vm'] })
-    expect(
-      superGroups
-        .flatMap((g) => g.items)
-        .some((item) => item.url === '/api/panel/device-recovery/view')
-    ).toBe(false)
-
-    expect(navGroupsFor([], undefined, 'user')).toEqual([])
-  })
-
-  it('lands each role on 总览, else 虚拟机, else its first SPA page', () => {
+  it('lands each role on 总览, else 虚拟机, else its first page', () => {
     expect(homePathFor(null)).toBe('/overview')
     expect(homePathFor(['overview', 'cluster', 'logs', 'vm'])).toBe('/overview')
     expect(homePathFor(['vm', 'proxies', 'keys', 'logs'])).toBe('/vm')
     expect(homePathFor(['keys', 'logs'])).toBe('/logs')
     expect(homePathFor(['billing'])).toBe('/welcome')
     expect(homePathFor([])).toBe('/welcome')
+  })
+
+  it('lands a phone on 待办 when the account can see it', () => {
+    expect(homePathFor(['overview', 'vm'], true)).toBe('/todo')
+    expect(homePathFor(['vm', 'keys'], true)).toBe('/todo')
+    expect(homePathFor(['overview', 'logs'], true)).toBe('/overview')
+    expect(homePathFor(['keys', 'logs'], true)).toBe('/logs')
+    expect(homePathFor([], true)).toBe('/welcome')
   })
 
   it('shows nothing until /me arrives and nothing for an unknown role', () => {
@@ -92,14 +75,9 @@ describe('sidebar permissions', () => {
       role: 'user',
       views: ['/vm', 'keys'],
     }).flatMap((group) => group.items.map((item) => item.url))
-    expect(urls).toEqual([
-      '/vm',
-      '/lifecycles',
-      '/api/panel/device-recovery/view',
-      '/keys',
-    ])
+    expect(urls).toEqual(['/vm', '/lifecycles', '/keys'])
     expect(visibleNavGroups({ role: 'admin', views: null })).toEqual(
-      navGroupsFor(null, undefined, 'admin')
+      navGroupsFor(null)
     )
   })
 })

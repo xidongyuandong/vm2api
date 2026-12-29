@@ -193,10 +193,19 @@ describe('Gemini table on the proxy page', () => {
 
   it('a search respects the active filter and finds full/disabled proxies by IP or environment name', () => {
     expect(geminiTable('all', 'line-b').rows.map((p) => p.id)).toEqual(['px-b'])
+    // Under `all`, searching by IP or environment name finds full and disabled proxies too.
     expect(geminiTable('all', 'gemini one').rows.map((p) => p.id)).toEqual([
       'px-a',
     ])
+    expect(geminiTable('all', '198.51.100.11').rows.map((p) => p.id)).toEqual([
+      'px-a',
+    ])
+    expect(geminiTable('all', '198.51.100.13').rows.map((p) => p.id)).toEqual([
+      'px-c',
+    ])
+    // Under `open`, full and disabled proxies stay filtered out.
     expect(geminiTable('open', 'gemini one').rows).toEqual([])
+    expect(geminiTable('open', '198.51.100.13').rows).toEqual([])
     const roomy = geminiSeats(2, [
       { id: 'gemini-one', name: 'Gemini One', proxy_id: 'px-a' },
     ])!
