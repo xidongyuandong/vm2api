@@ -191,16 +191,18 @@ describe('Gemini table on the proxy page', () => {
     expect(geminiTable('ok').rows.map((p) => p.id)).toEqual(['px-a', 'px-b'])
   })
 
-  it('a search keeps rows with a free Gemini seat that match, including by environment name', () => {
+  it('a search respects the active filter and finds full/disabled proxies by IP or environment name', () => {
     expect(geminiTable('all', 'line-b').rows.map((p) => p.id)).toEqual(['px-b'])
-    // px-a matches by its environment name but has no free seat, like the main table's search.
-    expect(geminiTable('all', 'gemini one').rows).toEqual([])
+    expect(geminiTable('all', 'gemini one').rows.map((p) => p.id)).toEqual([
+      'px-a',
+    ])
+    expect(geminiTable('open', 'gemini one').rows).toEqual([])
     const roomy = geminiSeats(2, [
       { id: 'gemini-one', name: 'Gemini One', proxy_id: 'px-a' },
     ])!
     expect(
       proxyGeminiRows(rows, roomy, {
-        filter: 'all',
+        filter: 'open',
         query: 'gemini one',
         inRegion: () => true,
         vmName: () => '',

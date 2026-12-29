@@ -185,8 +185,8 @@ export function ProxyList({
                 onQuery('')
               }
             }}
-            placeholder='筛选可用节点：地址、名称、槽位、国家或时区'
-            aria-label='筛选可用节点'
+            placeholder='搜索代理：IP/地址、名称、槽位、国家或时区'
+            aria-label='搜索代理'
             className='h-8 ps-8 pe-8 text-sm'
           />
           <kbd className='pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border bg-muted px-1 font-mono text-[10px] text-muted-foreground sm:block'>

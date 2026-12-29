@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   localProxyFitsNode,
+  normalizeProxySearchTerms,
   proxiesForVmBind,
   proxyIsControlLocal,
   proxyIsLocal,
@@ -158,6 +159,28 @@ describe('proxyMatchesQuery', () => {
     const prx = { ...base, label: 'Tokyo Box' }
     expect(proxyMatchesQuery(prx, 'tokyo', () => '')).toBe(true)
     expect(proxyMatchesQuery(prx, 'osaka', () => '')).toBe(false)
+  })
+
+  it('matches IPv6 endpoints exactly by port and strips credentials from pasted lines', () => {
+    const v6 = { ...base, host: '2001:db8::1', port: 10808 }
+    expect(proxyMatchesQuery(v6, '2001:db8::1', () => '')).toBe(true)
+    expect(proxyMatchesQuery(v6, '[2001:db8::1]', () => '')).toBe(true)
+    expect(proxyMatchesQuery(v6, '[2001:db8::1]:10808', () => '')).toBe(true)
+    for (const query of [
+      '[2001:db8::1]:9999',
+      '[2001:db8::1]:1080',
+      'socks5://user:pass@[2001:db8::1]:9999',
+    ]) {
+      expect(proxyMatchesQuery(v6, query, () => '')).toBe(false)
+    }
+    for (const [query, endpoint] of [
+      ['[2001:db8::1]:10808:user:pass', '[2001:db8::1]:10808'],
+      ['user:pass@[2001:db8::1]:10808', '[2001:db8::1]:10808'],
+      ['user:pass@198.51.100.22:1080', '198.51.100.22:1080'],
+      ['user:pass:198.51.100.22:1080', '198.51.100.22:1080'],
+    ]) {
+      expect(normalizeProxySearchTerms(query)).toEqual([endpoint])
+    }
   })
 })
 
