@@ -52,13 +52,7 @@ export function CommandMenu() {
                       key={`${navItem.url}-${i}`}
                       value={navItem.title}
                       onSelect={() => {
-                        runCommand(() => {
-                          if (navItem.fullPage) {
-                            window.location.assign(String(navItem.url))
-                          } else {
-                            navigate({ to: navItem.url })
-                          }
-                        })
+                        runCommand(() => navigate({ to: navItem.url }))
                       }}
                     >
                       <div className='flex size-4 items-center justify-center'>

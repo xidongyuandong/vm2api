@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { navGroupsFor } from '@/components/layout/data/sidebar-data'
-import type { NavItem, NavLink } from '@/components/layout/types'
 import {
   ROUTE_VIEWS,
   canOpenPath,
   canonicalPath,
   canonicalViewId,
+  consoleEntry,
   hasPanelView,
   normalizeMeViews,
   viewForPath,
   type ViewId,
 } from './nav'
-
-const isNavLink = (item: NavItem): item is NavLink =>
-  'url' in item && item.url != null
 
 // Every page file under _authenticated, as the path the router serves.
 const PAGE_PATHS = Object.keys(
@@ -118,23 +115,11 @@ describe('route ↔ view table', () => {
     expect([...new Set(named)].sort()).toEqual([...PANEL_VIEWS].sort())
   })
 
-  it('maps every sidebar link through the same table (and validates fullPage entries)', () => {
-    const items = navGroupsFor(null)
-      .flatMap((group) => group.items)
-      .filter(isNavLink)
-    const spaUrls = items
-      .filter((item) => !item.fullPage)
-      .map((item) => String(item.url))
-    expect(spaUrls.filter((url) => !viewForPath(url))).toEqual([])
-    const fullPageItems = items.filter((item) => item.fullPage)
-    expect(fullPageItems.length).toBeGreaterThan(0)
-    for (const item of fullPageItems) {
-      expect(String(item.url).startsWith('/api/panel/')).toBe(true)
-      expect(
-        item.requiredView &&
-          PANEL_VIEWS.includes(item.requiredView as (typeof PANEL_VIEWS)[number])
-      ).toBe(true)
-    }
+  it('maps every sidebar link through the same table', () => {
+    const urls = navGroupsFor(null).flatMap((group) =>
+      group.items.map((item) => String(item.url))
+    )
+    expect(urls.filter((url) => !viewForPath(url))).toEqual([])
   })
 })
 
@@ -183,9 +168,11 @@ describe('pages each role can open', () => {
       '/crag-subscription',
       '/lifecycles',
       '/logs',
+      '/more',
       '/overview',
       '/specs',
       '/statistics',
+      '/todo',
       '/vm',
       '/vm/$id',
     ])
@@ -200,43 +187,45 @@ describe('pages each role can open', () => {
       '/keys',
       '/lifecycles',
       '/logs',
+      '/more',
       '/proxies',
       '/specs',
       '/statistics',
+      '/todo',
       '/vm',
       '/vm/$id',
     ])
   })
 
   it('keeps the sidebar and the guard in agreement', () => {
-    const all = navGroupsFor(null)
-      .flatMap((group) => group.items)
-      .filter(isNavLink)
-    for (const [role, views] of Object.entries(ROLE_VIEWS)) {
-      const shown = navGroupsFor(views, undefined, role)
-        .flatMap((group) => group.items)
-        .filter(isNavLink)
-        .map((item) => String(item.url))
-      const expected = all
-        .filter((item) => {
-          if (item.fullPage) {
-            return (
-              role !== 'super' &&
-              item.requiredView != null &&
-              hasPanelView(views, item.requiredView)
-            )
-          }
-          return canOpenPath(views, String(item.url))
-        })
-        .map((item) => String(item.url))
-      expect(expected).toEqual(shown)
+    const all = navGroupsFor(null).flatMap((group) =>
+      group.items.map((item) => String(item.url))
+    )
+    for (const views of Object.values(ROLE_VIEWS)) {
+      const shown = navGroupsFor(views).flatMap((group) =>
+        group.items.map((item) => String(item.url))
+      )
+      expect(all.filter((url) => canOpenPath(views, url))).toEqual(shown)
     }
   })
 
   it('treats a missing view list as unrestricted and an empty one as none', () => {
     expect(openPages(null)).toEqual(PAGE_PATHS)
-    expect(openPages([])).toEqual(['/', '/account'])
+    expect(openPages([])).toEqual(['/', '/account', '/more'])
     expect(hasPanelView(['/keys'], 'keys')).toBe(true)
+  })
+})
+
+describe('mobile pages', () => {
+  it('ties 待办 to the vm view and leaves 更多 open to every account', () => {
+    expect(viewForPath('/todo')).toBe('vm')
+    expect(viewForPath('/more')).toBeNull()
+    expect(canOpenPath(['keys', 'logs'], '/todo')).toBe(false)
+  })
+
+  it('enters the console on 待办 on a phone and on 总览 elsewhere', () => {
+    expect(consoleEntry(true)).toBe('/todo')
+    expect(consoleEntry(false)).toBe('/overview')
   })
 })
 

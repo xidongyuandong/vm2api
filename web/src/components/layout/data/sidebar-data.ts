@@ -1,4 +1,4 @@
-import { canOpenPath, hasPanelView, normalizeMeViews } from '@/config/nav'
+import { VIEW_TITLES, canOpenPath, normalizeMeViews } from '@/config/nav'
 import { extensions } from '@/extensions/registry'
 import type { WebExtension } from '@/extensions/types'
 import {
@@ -17,7 +17,6 @@ import {
   MessageSquareText,
   Network,
   Puzzle,
-  RotateCcw,
   ScrollText,
   Send,
   Server,
@@ -25,6 +24,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react'
+import { isMobileViewport } from '@/lib/mobile-viewport'
 import type { NavGroup, SidebarData } from '../types'
 
 // 监控组对应 claude-code-hub 的 仪表盘 / 使用记录：
@@ -33,49 +33,46 @@ const ALL_GROUPS: NavGroup[] = [
   {
     title: '监控',
     items: [
-      { title: '总览', url: '/overview', icon: LayoutDashboard },
-      { title: '统计', url: '/statistics', icon: ChartColumn },
-      { title: '日志', url: '/logs', icon: ScrollText },
+      { title: VIEW_TITLES.overview, url: '/overview', icon: LayoutDashboard },
+      { title: VIEW_TITLES.statistics, url: '/statistics', icon: ChartColumn },
+      { title: VIEW_TITLES.logs, url: '/logs', icon: ScrollText },
     ],
   },
   {
     title: '资源',
     items: [
-      { title: '集群', url: '/cluster', icon: Boxes },
-      { title: '机器', url: '/machines', icon: HardDrive },
-      { title: '虚拟机', url: '/vm', icon: Server },
-      { title: '账号生命周期', url: '/lifecycles', icon: History },
-      { title: '导入', url: '/import', icon: Download },
-      { title: '分组池', url: '/pools', icon: Network },
-      { title: '规格', url: '/specs', icon: Cpu },
-      { title: '代理', url: '/proxies', icon: Cable },
-      { title: '订阅 CRAG', url: '/crag-subscription', icon: CreditCard },
+      { title: VIEW_TITLES.cluster, url: '/cluster', icon: Boxes },
+      { title: VIEW_TITLES.machines, url: '/machines', icon: HardDrive },
+      { title: VIEW_TITLES.vm, url: '/vm', icon: Server },
+      { title: VIEW_TITLES.lifecycles, url: '/lifecycles', icon: History },
+      { title: VIEW_TITLES.import, url: '/import', icon: Download },
+      { title: VIEW_TITLES.pools, url: '/pools', icon: Network },
+      { title: VIEW_TITLES.specs, url: '/specs', icon: Cpu },
+      { title: VIEW_TITLES.proxies, url: '/proxies', icon: Cable },
       {
-        title: '自助解封',
-        url: '/api/panel/device-recovery/view',
-        icon: RotateCcw,
-        fullPage: true,
-        requiredView: 'vm',
+        title: VIEW_TITLES['crag-subscription'],
+        url: '/crag-subscription',
+        icon: CreditCard,
       },
     ],
   },
   {
     title: '协议',
     items: [
-      { title: '模型', url: '/models', icon: Sparkles },
-      { title: '风险审计', url: '/risk', icon: ShieldAlert },
-      { title: 'system提示词', url: '/system', icon: MessageSquareText },
-      { title: 'API', url: '/api', icon: Send },
-      { title: '密钥', url: '/keys', icon: KeyRound },
+      { title: VIEW_TITLES.models, url: '/models', icon: Sparkles },
+      { title: VIEW_TITLES.risk, url: '/risk', icon: ShieldAlert },
+      { title: VIEW_TITLES.system, url: '/system', icon: MessageSquareText },
+      { title: VIEW_TITLES.api, url: '/api', icon: Send },
+      { title: VIEW_TITLES.keys, url: '/keys', icon: KeyRound },
     ],
   },
   {
     title: '系统',
     items: [
-      { title: '设置', url: '/settings', icon: Settings },
-      { title: '插件', url: '/plugins', icon: Puzzle },
-      { title: '内核', url: '/wrap', icon: Layers },
-      { title: '数据库', url: '/database', icon: Database },
+      { title: VIEW_TITLES.settings, url: '/settings', icon: Settings },
+      { title: VIEW_TITLES.plugins, url: '/plugins', icon: Puzzle },
+      { title: VIEW_TITLES.wrap, url: '/wrap', icon: Layers },
+      { title: VIEW_TITLES.database, url: '/database', icon: Database },
     ],
   },
 ]
@@ -100,27 +97,16 @@ export function allNavGroups(
 
 export function navGroupsFor(
   views?: readonly string[] | null,
-  exts: readonly WebExtension[] = extensions,
-  role?: string | null
+  exts: readonly WebExtension[] = extensions
 ): NavGroup[] {
   const groups = allNavGroups(exts)
-  const normalizedRole = String(role || '')
-    .trim()
-    .toLowerCase()
-  const isItemVisible = (item: NavGroup['items'][number]) => {
-    if (item.url == null) return false
-    if (item.fullPage) {
-      if (normalizedRole === 'super') return false
-      if (views == null) return true
-      return item.requiredView != null && hasPanelView(views, item.requiredView)
-    }
-    if (views == null) return true
-    return canOpenPath(views, String(item.url), exts)
-  }
+  if (views == null) return groups
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter(isItemVisible),
+      items: group.items.filter(
+        (item) => item.url != null && canOpenPath(views, String(item.url), exts)
+      ),
     }))
     .filter((group) => group.items.length > 0)
 }
@@ -136,18 +122,22 @@ export function visibleNavGroups(
     | undefined
 ): NavGroup[] {
   if (!me) return []
-  return navGroupsFor(normalizeMeViews(me.role, me.views), extensions, me.role)
+  return navGroupsFor(normalizeMeViews(me.role, me.views))
 }
 
-/** Landing page for a role: 总览, else 虚拟机, else its first SPA sidebar page. */
-export function homePathFor(views?: readonly string[] | null): string {
-  const preferred = ['/overview', '/vm'].find((path) =>
-    canOpenPath(views, path)
+/**
+ * Landing page for a role: 总览, else 虚拟机, else its first sidebar page.
+ * On a phone 待办 comes first.
+ */
+export function homePathFor(
+  views?: readonly string[] | null,
+  mobile = isMobileViewport()
+): string {
+  const preferred = [...(mobile ? ['/todo'] : []), '/overview', '/vm'].find(
+    (path) => canOpenPath(views, path)
   )
   if (preferred) return preferred
-  const first = navGroupsFor(views)
-    .flatMap((group) => group.items)
-    .find((item) => item.url != null && !item.fullPage)?.url
+  const first = navGroupsFor(views)[0]?.items[0]?.url
   return first ? String(first) : '/welcome'
 }
 
