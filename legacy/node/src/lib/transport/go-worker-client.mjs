@@ -1548,6 +1548,17 @@ function redactionResult(error) {
   }
 }
 
+// Expose the original body only to the synchronous observer, never to logs or serialization.
+export function reportedBody(event) {
+  const body = event.body == null ? undefined : capOutboundBody(event.body)
+  const capped = event.body != null && body !== event.body
+  const extra = { body, body_truncated: event.body_truncated === true || capped }
+  if (capped && event.body_truncated === false) {
+    Object.defineProperty(extra, 'readUncapped', { value: () => event.body })
+  }
+  return extra
+}
+
 /**
  * 把这一跳真正 POST 给槽位 worker 的 envelope 交给调用方（请求日志据此记录出站 body / headers）。
  * 只是旁路观察：回调抛错也不能影响这一跳。
@@ -2289,11 +2300,7 @@ async function streamGoWorkerRaw({
           )
             return
           try {
-            const body = event.body == null ? undefined : capOutboundBody(event.body)
-            onOutboundHeaders(event.headers, {
-              body,
-              body_truncated: event.body_truncated === true || (typeof event.body === 'string' && body !== event.body),
-            })
+            onOutboundHeaders(event.headers, reportedBody(event))
           } catch {
             console.warn('[worker] outbound header observer failed')
           }
@@ -2481,12 +2488,7 @@ async function streamGoWorkerRaw({
                 typeof onOutboundHeaders === 'function'
               ) {
                 try {
-                  const body = event.body == null ? undefined : capOutboundBody(event.body)
-                  onOutboundHeaders(event.headers, {
-                    body,
-                    body_truncated:
-                      event.body_truncated === true || (typeof event.body === 'string' && body !== event.body),
-                  })
+                  onOutboundHeaders(event.headers, reportedBody(event))
                 } catch {
                   console.warn('[worker] outbound header observer failed')
                 }
