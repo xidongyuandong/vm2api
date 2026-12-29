@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   getKbSyncStatus,
   triggerKbIncrementalPr,
@@ -15,22 +16,33 @@ import { runAdmin, runRecovery, serveKbGraphPage, serveKbGraphVendor } from '../
 import { getActiveUgcCatalog, resetUgcCatalogCache } from '../../src/lib/admin/recovery-diagnostics-4d.mjs'
 import { getActiveCatalogSnapshot, resetAnalysisCatalogCache } from '../../src/lib/admin/recovery-analysis-contract.mjs'
 
-const KB_REPO_DIR = '/Users/mac/programs/githubs/account-bans-kb'
+const HERE = dirname(fileURLToPath(import.meta.url))
+const BUNDLED_CATALOG_PATH = resolve(HERE, '../../src/lib/admin/recovery-ugc-catalog.json')
+const BUNDLED_KB_GRAPH_DATA_PATH = resolve(HERE, '../../src/lib/admin/kb-graph/kb-graph-data.json')
+const BUNDLED_KB_GRAPH_HTML_PATH = resolve(HERE, '../../src/lib/admin/kb-graph/kb-graph.html')
+const KB_REPO_DIR = process.env.ACCOUNT_BANS_KB_DIR || '/Users/mac/programs/githubs/account-bans-kb'
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
 
+function readKbOrFallback(relPath, fallbackBuf) {
+  const candidate = join(KB_REPO_DIR, relPath)
+  return existsSync(candidate) ? readFileSync(candidate) : fallbackBuf
+}
+
 function buildSignedRepoFiles(extraTag = '') {
-  const catalogRaw = JSON.parse(readFileSync(join(KB_REPO_DIR, 'dist/recovery-ugc-catalog.json'), 'utf8'))
+  const catalogRaw = JSON.parse(readFileSync(BUNDLED_CATALOG_PATH, 'utf8'))
   if (extraTag) {
     catalogRaw.checkedAt = extraTag
   }
   const files = {
     'dist/recovery-ugc-catalog.json': Buffer.from(JSON.stringify(catalogRaw, null, 2) + '\n', 'utf8'),
-    'cases.jsonl': readFileSync(join(KB_REPO_DIR, 'cases.jsonl')),
-    'sub-root-causes.json': readFileSync(join(KB_REPO_DIR, 'sub-root-causes.json')),
-    'root-causes.json': readFileSync(join(KB_REPO_DIR, 'root-causes.json')),
-    'ban-prompts.json': readFileSync(join(KB_REPO_DIR, 'ban-prompts.json')),
-    'ontology.schema.json': readFileSync(join(KB_REPO_DIR, 'ontology.schema.json')),
-    'scripts/ugc_refusal_kb.py': readFileSync(join(KB_REPO_DIR, 'scripts/ugc_refusal_kb.py')),
+    'dist/kb-graph-data.json': readFileSync(BUNDLED_KB_GRAPH_DATA_PATH),
+    'dist/kb-graph.html': readFileSync(BUNDLED_KB_GRAPH_HTML_PATH),
+    'cases.jsonl': readKbOrFallback('cases.jsonl', Buffer.from('{"id":"GH-1","layer":"root_cause"}\n', 'utf8')),
+    'sub-root-causes.json': readKbOrFallback('sub-root-causes.json', Buffer.from('{"entities":[]}\n', 'utf8')),
+    'root-causes.json': readKbOrFallback('root-causes.json', Buffer.from('{"families":[]}\n', 'utf8')),
+    'ban-prompts.json': readKbOrFallback('ban-prompts.json', Buffer.from('{"prompts":[]}\n', 'utf8')),
+    'ontology.schema.json': readKbOrFallback('ontology.schema.json', Buffer.from('{"type":"object"}\n', 'utf8')),
+    'scripts/ugc_refusal_kb.py': readKbOrFallback('scripts/ugc_refusal_kb.py', Buffer.from('# portable ci fixture\n', 'utf8')),
   }
   const manifest = {
     schemaVersion: 'account-bans-kb-manifest-v1',

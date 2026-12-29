@@ -19,10 +19,11 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const DEFAULT_BACKEND_REPO = '/Users/mac/programs/githubs/vm2api-deploy-20237-legacy'
-const DEFAULT_FRONTEND_REPO = '/Users/mac/programs/githubs/vm2api-deploy-client-version-gate'
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
+const DEFAULT_BACKEND_REPO = path.resolve(SCRIPT_DIR, '../../..')
+const DEFAULT_FRONTEND_REPO = DEFAULT_BACKEND_REPO
 const RECOVERY_PATH = '/api/panel/device-recovery/view'
 
 function parseArgs(argv) {
