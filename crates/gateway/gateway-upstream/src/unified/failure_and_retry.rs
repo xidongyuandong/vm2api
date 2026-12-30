@@ -291,6 +291,15 @@ pub(super) struct PendingAttemptFailure {
 }
 
 impl PendingAttemptFailure {
+    /// Apply last so a quota or auth classification cannot re-enable replay.
+    pub(super) fn with_retry_veto(mut self, veto: bool) -> Self {
+        if veto {
+            self.canonical.retryable = false;
+            self.retry_same_account = false;
+        }
+        self
+    }
+
     pub(super) fn from_canonical(
         mut canonical: CanonicalStreamError,
         quota_headers: Option<QuotaHeaders>,
@@ -838,6 +847,8 @@ impl AttemptCooldownScope {
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct AttemptDiagnostics {
+    /// Only Anthropic SSE attempts track a veto, even when attempt logging is off.
+    pub(super) anthropic_retry_veto: Option<bool>,
     pub(super) refusal_details: Option<Value>,
     pub(super) cooldown_scope: Option<AttemptCooldownScope>,
     pub(super) cc_echo_headers: CcEchoHeaders,
@@ -1048,11 +1059,29 @@ impl AttemptDiagnostics {
     }
 
     pub(super) fn observe_frame(&mut self, name: Option<&str>, data: &str) {
-        if matches!(
-            name,
-            Some("kin_provider_result" | "error" | "response_headers")
-        ) && let Ok(body) = serde_json::from_str::<Value>(data)
+        // Data-only Anthropic frames identify the event by their JSON type.
+        let unnamed =
+            self.anthropic_retry_veto == Some(false) && name.is_none_or(|s| s.trim().is_empty());
+        if (unnamed
+            || matches!(
+                name,
+                Some("kin_provider_result" | "error" | "response_headers")
+            ))
+            && let Ok(body) = serde_json::from_str::<Value>(data)
         {
+            if let Some(veto) = &mut self.anthropic_retry_veto {
+                let kind = if unnamed { body["type"].as_str() } else { name };
+                *veto |= match kind {
+                    Some("error") => gateway_proto::anthropic_retry_veto(&body),
+                    Some("response_headers") => {
+                        gateway_proto::anthropic_response_headers_veto(&body)
+                    }
+                    _ => false,
+                };
+            }
+            if unnamed {
+                return;
+            }
             if name == Some("kin_provider_result") {
                 self.observe_provider(&body);
             }
@@ -1217,7 +1246,19 @@ fn merge_observed_sse_event_json(
         .or_else(|| val.get("message").and_then(|m| m.get("usage")))
         .or_else(|| val.get("response").and_then(|r| r.get("usage")));
     if let Some(u) = usage_obj {
-        if let Some(v) = u.get("input_tokens").and_then(Value::as_u64) {
+        let details = u
+            .get("input_tokens_details")
+            .or_else(|| u.get("prompt_tokens_details"));
+        if details.is_some() && u.get("cache_creation_input_tokens").is_none() {
+            let priced = crate::pricing::UnifiedPricingInput::from_wire_usage_json(u);
+            observed_usage.merge_from(&FlatUsage {
+                input_tokens: Some(priced.input_tokens),
+                cache_read_input_tokens: Some(priced.cache_read_tokens),
+                cache_creation_input_tokens: Some(priced.cache_creation_tokens),
+                openai_write: priced.openai_write,
+                ..Default::default()
+            });
+        } else if let Some(v) = u.get("input_tokens").and_then(Value::as_u64) {
             merge_u64(&mut observed_usage.input_tokens, v);
         }
         if let Some(v) = u.get("output_tokens").and_then(Value::as_u64) {
@@ -1907,6 +1948,7 @@ pub(super) fn pending_from_pre_commit_sse_error(
         auth_dead,
         auth_dead_reason,
     }
+    .with_retry_veto(sse_err.retry_veto)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2114,14 +2156,19 @@ pub(super) fn render_wire_error_response(
     proto: WireProtocol,
     err: &WireError,
 ) -> RenderedClientResponse {
+    let code = if err.to_string().contains("unsupported_media_type") {
+        "unsupported_media_type"
+    } else {
+        "invalid_request"
+    };
     let canonical = CanonicalStreamError {
-        code: CompactString::const_new("invalid_request"),
+        code: CompactString::const_new(code),
         message: err.to_string(),
         status: 400,
         retryable: false,
         is_context_length_exceeded: is_context_length_exceeded_message(&err.to_string()),
     };
-    write_error_as(proto, &canonical)
+    with_no_retry_header(write_error_as(proto, &canonical))
 }
 
 pub(super) fn flatten_headers_lowercase(headers: &HeaderMap) -> BTreeMap<String, String> {

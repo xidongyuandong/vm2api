@@ -16,9 +16,14 @@ const vm = {
 } as Vm
 
 describe('status board today cost wording', () => {
-  it.each(['anthropic', 'openai'] as const)(
-    'renders the detail lifecycle in the %s overview',
-    (platform) => {
+  it.each([
+    ['anthropic', false],
+    ['openai', false],
+    ['anthropic', true],
+    ['openai', true],
+  ] as const)(
+    'renders %s overview totals with billing restart %s',
+    (platform, restarted) => {
       const html = renderToStaticMarkup(
         <QueryClientProvider client={new QueryClient()}>
           <Tabs defaultValue='overview'>
@@ -26,7 +31,8 @@ describe('status board today cost wording', () => {
               vm={{
                 ...vm,
                 platform,
-                lifetime_usage: { cost: 91.5, tokens: 890 },
+                billing_restarted: restarted,
+                lifetime_usage: { cost: 91.5, tokens: 890, requests: 7 },
               }}
               lifecycle={{
                 lifecycle_id: 'detail',
@@ -58,11 +64,17 @@ describe('status board today cost wording', () => {
         </QueryClientProvider>
       )
       expect(html).toContain('全生命周期总消耗')
-      expect(html).toContain('凭证全生命周期统计')
-      expect(html).not.toContain('$91.50')
-      expect(html.match(/3 req · 600 tok · 凭证累计/g)).toHaveLength(
-        platform === 'openai' ? 2 : 1
-      )
+      if (restarted) {
+        expect(html).toContain('凭证全生命周期统计')
+        expect(html).not.toContain('$91.50')
+      } else {
+        expect(html).toContain('$91.50')
+        expect(html).not.toContain('凭证全生命周期统计')
+      }
+      const summary = restarted
+        ? /3 req · 600 tok · 凭证累计/g
+        : /7 req · 890 tok · 账号总计/g
+      expect(html.match(summary)).toHaveLength(platform === 'openai' ? 2 : 1)
       if (platform === 'openai') {
         expect(html).toContain('>全生命周期</div>')
         expect(html).toContain('sm:grid-cols-4')
