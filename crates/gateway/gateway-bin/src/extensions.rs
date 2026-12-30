@@ -32,7 +32,11 @@ impl ExtBuilder {
     }
 }
 
-pub fn install(_builder: &mut ExtBuilder, _host: Arc<dyn SlotHost>) {}
+pub fn install(builder: &mut ExtBuilder, host: Arc<dyn SlotHost>) {
+    builder.panel = Some(Arc::new(vm2_ext_recovery::RecoveryExtension::from_env(
+        host.store(),
+    )));
+}
 
 pub(crate) struct HostPorts {
     pub slots: Arc<SlotPlane>,

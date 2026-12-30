@@ -1,0 +1,14 @@
+{
+ "schema": 1,
+ "surfaces": [
+  {
+   "id": "X1-device-recovery",
+   "phase": 1,
+   "title": "Device recovery centre (forwarded to a separate local service)",
+   "route_groups": [],
+   "tables": [],
+   "rust_crates": ["vm2-ext-recovery"],
+   "web_features": ["device-recovery"]
+  }
+ ]
+}

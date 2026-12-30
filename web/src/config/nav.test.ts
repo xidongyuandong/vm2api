@@ -1,3 +1,4 @@
+import { extensions } from '@/extensions/registry'
 import { describe, expect, it } from 'vitest'
 import { navGroupsFor } from '@/components/layout/data/sidebar-data'
 import {
@@ -6,11 +7,17 @@ import {
   canonicalPath,
   canonicalViewId,
   consoleEntry,
+  extensionViews,
   hasPanelView,
   normalizeMeViews,
   viewForPath,
   type ViewId,
 } from './nav'
+
+// Pages registered by src/extensions; their view comes from the extension.
+const EXTENSION_PAGES = extensions.flatMap((ext) =>
+  extensionViews(ext).map((view) => String(view.route))
+)
 
 // Every page file under _authenticated, as the path the router serves.
 const PAGE_PATHS = Object.keys(
@@ -157,7 +164,9 @@ describe('nested pages follow their parent view', () => {
 
 describe('pages each role can open', () => {
   it('admin opens every page', () => {
-    expect(openPages(ROLE_VIEWS.admin)).toEqual(PAGE_PATHS)
+    expect(openPages(ROLE_VIEWS.admin)).toEqual(
+      PAGE_PATHS.filter((path) => !EXTENSION_PAGES.includes(path))
+    )
   })
 
   it('super opens monitoring, subscriptions and the VM pages', () => {

@@ -80,6 +80,7 @@ vm2-slotjobs = { path = "crates/control-plane/vm2-slotjobs" }
 vm2-cluster = { path = "crates/control-plane/vm2-cluster" }
 vm2-catalog = { path = "crates/control-plane/vm2-catalog" }
 vm2-panel = { path = "crates/control-plane/vm2-panel" }
+vm2-ext-recovery = { path = "crates/extensions/vm2-ext-recovery" }
 vm2-gemini-admin = { path = "crates/control-plane/vm2-gemini-admin" }
 vm2-kernelops = { path = "crates/control-plane/vm2-kernelops" }
 vm2-hostports = { path = "crates/control-plane/vm2-hostports" }
