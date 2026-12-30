@@ -1,0 +1,33 @@
+{
+ "schema": 1,
+ "routes": [
+  {
+   "method": "POST",
+   "path": "/api/panel/device-recovery",
+   "aliases": [],
+   "group": "panel",
+   "status": "ported"
+  },
+  {
+   "method": "GET",
+   "path": "/api/panel/device-recovery/view",
+   "aliases": [],
+   "group": "panel",
+   "status": "ported"
+  },
+  {
+   "method": "GET",
+   "path": "/api/panel/device-recovery/kb-graph",
+   "aliases": [],
+   "group": "panel",
+   "status": "ported"
+  },
+  {
+   "method": "GET",
+   "path": "/api/panel/device-recovery/kb-graph/vendor/:file",
+   "aliases": [],
+   "group": "panel",
+   "status": "ported"
+  }
+ ]
+}

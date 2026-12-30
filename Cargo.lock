@@ -1200,6 +1200,7 @@ dependencies = [
  "vm2-cluster",
  "vm2-core",
  "vm2-crag",
+ "vm2-ext-recovery",
  "vm2-gemini-admin",
  "vm2-hostports",
  "vm2-jobports",
@@ -4212,6 +4213,25 @@ dependencies = [
  "vm2-store",
  "webpki-roots 1.0.12",
  "x25519-dalek",
+]
+
+[[package]]
+name = "vm2-ext-recovery"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "bytes",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tracing",
+ "vm2-panel",
+ "vm2-store",
 ]
 
 [[package]]

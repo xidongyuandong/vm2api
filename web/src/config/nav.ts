@@ -71,6 +71,9 @@ type AuthenticatedPath<T = keyof FileRoutesById> =
       ? `/${Head}`
       : never
 
+/** 由 `src/extensions` 登记的页面：视图来自扩展，不进主干的表。 */
+type ExtensionPath = '/device-recovery'
+
 /**
  * Console page → panel view (`ROLE_VIEWS` in src/lib/admin/panel-acl.mjs).
  * Keyed by the first path segment, so nested pages (`/vm/$id`,
@@ -110,7 +113,10 @@ export const ROUTE_VIEWS = {
   '/wrap': 'wrap',
   '/database': 'database',
   '/users': 'users',
-} as const satisfies Record<AuthenticatedPath, ViewId | null>
+} as const satisfies Record<
+  Exclude<AuthenticatedPath, ExtensionPath>,
+  ViewId | null
+>
 
 /**
  * 路由匹配大小写不敏感（`/VM/one` 也能进页面），鉴权按同一口径比较：

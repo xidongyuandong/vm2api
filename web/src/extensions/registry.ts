@@ -1,10 +1,11 @@
+import { deviceRecovery } from './device-recovery'
 import type { WebExtension } from './types'
 
 /**
  * 已启用的前端扩展。`dev` 上为空；下游分支在这里登记自己的扩展。
  * 主干只在函数体内读取它，避免扩展模块反向引用主干时出现循环初始化。
  */
-export const extensions: readonly WebExtension[] = []
+export const extensions: readonly WebExtension[] = [deviceRecovery]
 
 /** 主干内置角色：判断与能力都由主干决定，扩展不能认领。 */
 export const CORE_ROLES: readonly string[] = ['admin', 'super', 'user']

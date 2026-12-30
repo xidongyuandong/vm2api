@@ -70,6 +70,8 @@ pub fn is_read_only_panel_post(method: &str, pathname: &str) -> bool {
             | "/api/panel/notify/check"
             | "/api/panel/vms/account-import/auth-url"
             | "/api/panel/vms/account-import/exchange"
+            // Extension route; it refreshes the ban cache itself after an unlock.
+            | "/api/panel/device-recovery"
             | KEY_SCOPE_PREVIEW
     ) {
         return true;

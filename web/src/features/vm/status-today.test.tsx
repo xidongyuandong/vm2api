@@ -74,7 +74,7 @@ describe('status board today cost wording', () => {
       const summary = restarted
         ? /3 req · 600 tok · 凭证累计/g
         : /7 req · 890 tok · 账号总计/g
-      expect(html.match(summary)).toHaveLength(platform === 'openai' ? 2 : 1)
+      expect(html.match(summary)).toHaveLength(2)
       if (platform === 'openai') {
         expect(html).toContain('>全生命周期</div>')
         expect(html).toContain('sm:grid-cols-4')
