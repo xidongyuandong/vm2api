@@ -1834,6 +1834,38 @@ fn codex_oauth_preserves_parallel_tool_calls_false_for_responses_lite_without_to
 }
 
 #[test]
+fn responses_failed_usage_precedes_error_and_does_not_mark_output_started() {
+    for kind in [
+        "response.failed",
+        "response.error",
+        "response.completed",
+        "response.incomplete",
+        "response.done",
+        "error",
+    ] {
+        let mut decoder = ResponsesUpstreamEventDecoder::new();
+        let mut events = Vec::new();
+        let frame = json!({"type":kind,"response":{
+            "status":"failed","error":{"code":"server_error","message":"synthetic error"},
+            "usage":{"input_tokens":90,"input_tokens_details":{"cached_tokens":60},
+                     "output_tokens":12,"output_tokens_details":{"reasoning_tokens":5}}
+        }});
+        decoder
+            .decode_chunk(None, &frame.to_string(), &mut events)
+            .unwrap();
+        decoder.finish(&mut events).unwrap();
+        let [FlatStreamEvent::Usage(usage), FlatStreamEvent::Error(_)] = events.as_slice() else {
+            panic!("{kind} must retain reported usage before the terminal error");
+        };
+        assert_eq!(usage.input_tokens, Some(30));
+        assert_eq!(usage.cache_read_input_tokens, Some(60));
+        assert_eq!(usage.output_tokens, Some(12));
+        assert_eq!(usage.reasoning_tokens, Some(5));
+        assert!(!decoder.has_started_output());
+    }
+}
+
+#[test]
 fn codex_response_failed_classifies_input_codes_without_message_matching() {
     let decode = |code: Option<&str>| {
         let mut events = Vec::new();
@@ -3138,7 +3170,7 @@ fn codex_native_compat_telemetry_headers_and_image_generation_call_stream() {
     .unwrap();
     dec.decode_chunk(
         Some("response.completed"),
-        r#"{"type":"response.completed","response":{"id":"resp_img_1","model":"gpt-5.4","usage":{"input_tokens":100,"output_tokens":60,"input_tokens_details":{"image_tokens":40},"output_tokens_details":{"image_tokens":55}}}}"#,
+        r#"{"type":"response.completed","response":{"id":"resp_img_1","model":"gpt-5.4","tool_usage":{"image_gen":{"input_tokens":80,"output_tokens":140,"cached_tokens":20,"cached_tokens_details":{"cached_text_tokens":5,"cached_image_tokens":15}}},"usage":{"input_tokens":100,"output_tokens":60,"input_tokens_details":{"image_tokens":40},"output_tokens_details":{"image_tokens":55}}}}"#,
         &mut events,
     )
     .unwrap();
@@ -3155,6 +3187,15 @@ fn codex_native_compat_telemetry_headers_and_image_generation_call_stream() {
         })
         .expect("usage event");
     assert_eq!(usage_ev.image_input_tokens, Some(40));
+    assert_eq!(
+        usage_ev
+            .image_tool
+            .unwrap()
+            .cached_tokens_details
+            .unwrap()
+            .cached_image_tokens,
+        15
+    );
     assert_eq!(usage_ev.image_output_tokens, Some(55));
 }
 

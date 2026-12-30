@@ -1514,7 +1514,11 @@ async fn standard_image_stream_bills_json_only_when_an_image_is_delivered() {
         assert_eq!(node.consecutive_failures, 0);
         assert_eq!(status, 200);
         assert!(error.is_none());
-        assert_eq!(usage.unwrap(), expected["usage"]);
+        // The fallback is audit metadata only. The wire assertions above must
+        // still match the original upstream usage without synthetic fields.
+        let mut logged = expected["usage"].clone();
+        logged["image_usage_incomplete"] = json!(true);
+        assert_eq!(usage.unwrap(), logged);
         assert!(cost.unwrap() > 0.0);
         assert_eq!(cost, baseline);
     }
@@ -3888,7 +3892,7 @@ async fn image_key_router_matrix_stops_before_rpm_leases_and_fallback() {
     ] {
         check(&app, Request::get(path), "", 404, "model_not_found").await;
     }
-    for path in ["/v1/me/quota", "/v1/me/usage"] {
+    for path in ["/v1/me/quota", "/v1/me/usage", "/api/usage/token"] {
         check(
             &app,
             Request::get(path).header("x-vm2api-pool", "p1"),
