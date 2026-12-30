@@ -1,6 +1,6 @@
 # Personal deployment overlay status
 
-This branch tracks the official v2.0.285 Rust control plane for
+This branch tracks the official v2.0.287 Rust control plane for
 xidongyuandong/vm2api.
 
 The official release already contains the client-release gate, proxy IP search,
