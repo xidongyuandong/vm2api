@@ -1,4 +1,5 @@
 use super::RiskSnapshotStore;
+use crate::auth::parse_iso_to_ms;
 use crate::db::StoreDatabase;
 use crate::error::StoreError;
 use crate::vm2_risk_repo::RISK_COOLDOWNS_PREFIX;
@@ -12,9 +13,10 @@ use tokio::sync::OwnedMutexGuard;
 
 const MAX_REQUESTS: usize = 4096;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub(super) struct BanState {
     first_seen_at: String,
+    pub(super) last_seen_at: String,
     source_request_id: Option<String>,
     fingerprint: Option<String>,
     reason: Option<String>,
@@ -23,9 +25,54 @@ pub(super) struct BanState {
     expires_at: Option<String>,
 }
 
+/// Compare ban ownership/escalation fields only; `last_seen_at` is bumped by
+/// `record_ban_hit` and must not invalidate `BanJournal` lift matching.
+impl PartialEq for BanState {
+    fn eq(&self, other: &Self) -> bool {
+        self.first_seen_at == other.first_seen_at
+            && self.source_request_id == other.source_request_id
+            && self.fingerprint == other.fingerprint
+            && self.reason == other.reason
+            && self.session_id == other.session_id
+            && self.violations == other.violations
+            && self.expires_at == other.expires_at
+    }
+}
+
 impl BanState {
     pub(super) fn is_permanent(&self) -> bool {
         self.expires_at.as_deref().is_none_or(str::is_empty)
+    }
+
+    pub(super) fn is_expired_at(&self, now_ms: u64) -> bool {
+        let Some(exp) = self.expires_at.as_deref().filter(|s| !s.is_empty()) else {
+            return false;
+        };
+        parse_iso_to_ms(exp).is_some_and(|exp_ms| exp_ms <= now_ms)
+    }
+
+    #[cfg(test)]
+    pub(super) fn for_test(last_seen_at: &str, violations: i32, expires_at: Option<&str>) -> Self {
+        Self::for_test_with_first_seen(last_seen_at, last_seen_at, violations, expires_at)
+    }
+
+    #[cfg(test)]
+    pub(super) fn for_test_with_first_seen(
+        first_seen_at: &str,
+        last_seen_at: &str,
+        violations: i32,
+        expires_at: Option<&str>,
+    ) -> Self {
+        Self {
+            first_seen_at: first_seen_at.to_string(),
+            last_seen_at: last_seen_at.to_string(),
+            source_request_id: None,
+            fingerprint: None,
+            reason: None,
+            session_id: None,
+            violations,
+            expires_at: expires_at.map(ToString::to_string),
+        }
     }
 }
 
@@ -68,7 +115,12 @@ impl BanJournal {
     fn record(&mut self, request_id: &str, key: &str, found: Option<BanState>, after: BanState) {
         self.seq += 1;
         let seq = self.seq;
-        let counted = after.violations - found.as_ref().map_or(0, |b| b.violations);
+        let before_v = found.as_ref().map_or(0, |b| b.violations);
+        let counted = if after.violations < before_v {
+            after.violations.max(0)
+        } else {
+            after.violations - before_v
+        };
         let rows = &mut self.request(request_id).rows;
         match rows.iter_mut().find(|w| w.key == key) {
             Some(written) => {
@@ -126,7 +178,7 @@ fn database_error(error: impl std::fmt::Display) -> StoreError {
 async fn read_ban_row(tx: &Transaction<'_>, key: &str) -> Result<Option<BanState>, StoreError> {
     let row = tx
         .query_opt(
-            "SELECT first_seen_at, source_request_id, fingerprint, reason, session_id, violations,
+            "SELECT first_seen_at, last_seen_at, source_request_id, fingerprint, reason, session_id, violations,
                     expires_at
              FROM refusal_device_blocks WHERE device_id = $1 FOR UPDATE",
             &[&key],
@@ -135,12 +187,13 @@ async fn read_ban_row(tx: &Transaction<'_>, key: &str) -> Result<Option<BanState
         .map_err(database_error)?;
     Ok(row.map(|r| BanState {
         first_seen_at: r.get(0),
-        source_request_id: r.get(1),
-        fingerprint: r.get(2),
-        reason: r.get(3),
-        session_id: r.get(4),
-        violations: r.get(5),
-        expires_at: r.get(6),
+        last_seen_at: r.get(1),
+        source_request_id: r.get(2),
+        fingerprint: r.get(3),
+        reason: r.get(4),
+        session_id: r.get(5),
+        violations: r.get(6),
+        expires_at: r.get(7),
     }))
 }
 

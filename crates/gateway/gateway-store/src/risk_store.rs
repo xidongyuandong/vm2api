@@ -148,6 +148,42 @@ fn parse_snapshot_ban_steps(settings: &BTreeMap<String, serde_json::Value>) -> O
     Some(out)
 }
 
+fn parse_snapshot_violation_decay_days(
+    settings: &BTreeMap<String, serde_json::Value>,
+) -> Option<u64> {
+    let raw = settings
+        .get("risk_audit_policy")
+        .and_then(|v| v.get("violation_decay_days"))?;
+    let days = raw
+        .as_u64()
+        .or_else(|| raw.as_i64().filter(|&n| n >= 0).map(|n| n as u64))?;
+    (1..=365).contains(&days).then_some(days)
+}
+
+fn effective_prior_violations_with_decay(
+    prior: Option<&refusal_lift::BanState>,
+    now_ms: u64,
+    decay_days: Option<u64>,
+) -> (i32, bool) {
+    let Some(state) = prior else {
+        return (0, false);
+    };
+    if state.is_permanent() {
+        return (state.violations, false);
+    }
+    if let Some(days) = decay_days.filter(|&d| d >= 1) {
+        if state.is_expired_at(now_ms) {
+            if let Some(last_ms) = parse_iso_to_ms(&state.last_seen_at) {
+                let window_ms = days.saturating_mul(86_400_000);
+                if now_ms.saturating_sub(last_ms) >= window_ms {
+                    return (0, true);
+                }
+            }
+        }
+    }
+    (state.violations, false)
+}
+
 #[derive(Clone, Debug)]
 pub struct RiskStoreConfig {
     pub refresh_interval: Duration,
@@ -898,6 +934,11 @@ impl RiskSnapshotStore {
         parse_snapshot_ban_steps(&snap.settings).unwrap_or_else(|| self.ban_steps_min.clone())
     }
 
+    fn effective_violation_decay_days(&self) -> Option<u64> {
+        let snap = self.snapshot.load();
+        parse_snapshot_violation_decay_days(&snap.settings)
+    }
+
     fn lookup_ban_in_memory(&self, principal: &RiskPrincipal, now_ms: u64) -> Option<BanRecord> {
         let canonical_p = canonical_principal_id(principal);
         let legacy_p = legacy_principal_id(principal);
@@ -1239,6 +1280,7 @@ impl RiskDataStore for RiskSnapshotStore {
             let sess_val = opt_sess.as_ref().map(|(_, s)| s.clone());
             let sess_pair = opt_sess.clone();
             let steps = self.effective_ban_steps_min();
+            let decay_days = self.effective_violation_decay_days();
 
             // Read prior violation counts inside the DB tx so escalation is lossless across instances.
             let (_next_violations, expires_at_ms, sess_expires_at_ms) = match &self.db {
@@ -1252,7 +1294,11 @@ impl RiskDataStore for RiskSnapshotStore {
                         .await
                         .map_err(|e| StoreError::Database(e.to_string()))?;
                     let prior_row = lock_ban_row(&tx, &device_key).await?;
-                    let prior = prior_row.escalates_from().map_or(0, |r| r.violations);
+                    let (prior, decayed) = effective_prior_violations_with_decay(
+                        prior_row.escalates_from(),
+                        now_ms,
+                        decay_days,
+                    );
                     let prior_perm = prior_row.escalates_from().is_some_and(|r| r.is_permanent());
                     let next_v = (prior.max(0) as u32) + 1;
                     let exp_ms = if prior_perm {
@@ -1275,7 +1321,10 @@ impl RiskDataStore for RiskSnapshotStore {
                             fingerprint = EXCLUDED.fingerprint,
                             reason = EXCLUDED.reason,
                             session_id = COALESCE(EXCLUDED.session_id, refusal_device_blocks.session_id),
-                            violations = GREATEST(refusal_device_blocks.violations, EXCLUDED.violations),
+                            violations = CASE
+                              WHEN $10 THEN EXCLUDED.violations
+                              ELSE GREATEST(refusal_device_blocks.violations, EXCLUDED.violations)
+                            END,
                             expires_at = CASE
                               WHEN refusal_device_blocks.expires_at IS NULL OR refusal_device_blocks.expires_at = '' THEN NULL
                               WHEN EXCLUDED.expires_at IS NULL THEN NULL
@@ -1291,6 +1340,7 @@ impl RiskDataStore for RiskSnapshotStore {
                             &sess_val,
                             &v_i32,
                             &exp_iso,
+                            &decayed,
                         ],
                     )
                     .await
@@ -5862,5 +5912,96 @@ mod tests {
 
         store.close();
         pg.cleanup().await;
+    }
+
+    #[test]
+    fn parse_snapshot_violation_decay_days_handles_opt_in_bounds() {
+        let mut settings = BTreeMap::new();
+        assert_eq!(parse_snapshot_violation_decay_days(&settings), None);
+
+        settings.insert(
+            "risk_audit_policy".to_string(),
+            serde_json::json!({ "violation_decay_days": 0 }),
+        );
+        assert_eq!(parse_snapshot_violation_decay_days(&settings), None);
+
+        settings.insert(
+            "risk_audit_policy".to_string(),
+            serde_json::json!({ "violation_decay_days": 14 }),
+        );
+        assert_eq!(parse_snapshot_violation_decay_days(&settings), Some(14));
+
+        settings.insert(
+            "risk_audit_policy".to_string(),
+            serde_json::json!({ "violation_decay_days": 365 }),
+        );
+        assert_eq!(parse_snapshot_violation_decay_days(&settings), Some(365));
+
+        settings.insert(
+            "risk_audit_policy".to_string(),
+            serde_json::json!({ "violation_decay_days": 366 }),
+        );
+        assert_eq!(parse_snapshot_violation_decay_days(&settings), None);
+    }
+
+    #[test]
+    fn effective_prior_violations_decays_only_expired_temp_bans_past_window() {
+        let day_ms: u64 = 86_400_000;
+        let now_ms = 1_800_000_000_000_u64;
+        let old_15d_iso = ms_to_iso(now_ms - 15 * day_ms);
+        let old_15d_exp_iso = ms_to_iso(now_ms - 15 * day_ms + 600_000);
+        let recent_5d_iso = ms_to_iso(now_ms - 5 * day_ms);
+        let recent_5d_exp_iso = ms_to_iso(now_ms - 5 * day_ms + 600_000);
+        let active_exp_iso = ms_to_iso(now_ms + 600_000);
+
+        // No prior row
+        assert_eq!(
+            effective_prior_violations_with_decay(None, now_ms, Some(14)),
+            (0, false)
+        );
+
+        // Decay disabled (default None) preserves legacy cumulative behavior
+        let old_temp = refusal_lift::BanState::for_test(&old_15d_iso, 5, Some(&old_15d_exp_iso));
+        assert_eq!(
+            effective_prior_violations_with_decay(Some(&old_temp), now_ms, None),
+            (5, false)
+        );
+
+        // Expired temp ban older than 14-day window decays to 0
+        assert_eq!(
+            effective_prior_violations_with_decay(Some(&old_temp), now_ms, Some(14)),
+            (0, true)
+        );
+
+        // Expired temp ban within 14-day window does NOT decay
+        let recent_temp =
+            refusal_lift::BanState::for_test(&recent_5d_iso, 4, Some(&recent_5d_exp_iso));
+        assert_eq!(
+            effective_prior_violations_with_decay(Some(&recent_temp), now_ms, Some(14)),
+            (4, false)
+        );
+
+        // Active (unexpired) ban never decays even if last_seen_at is old
+        let active_ban = refusal_lift::BanState::for_test(&old_15d_iso, 5, Some(&active_exp_iso));
+        assert_eq!(
+            effective_prior_violations_with_decay(Some(&active_ban), now_ms, Some(14)),
+            (5, false)
+        );
+
+        // Permanent ban (expires_at = None) never decays
+        let perm_ban = refusal_lift::BanState::for_test(&old_15d_iso, 6, None);
+        assert_eq!(
+            effective_prior_violations_with_decay(Some(&perm_ban), now_ms, Some(14)),
+            (6, false)
+        );
+
+        // BanState equality ignores last_seen_at updates from record_ban_hit so lift_ban_row still matches
+        let hit_bumped = refusal_lift::BanState::for_test_with_first_seen(
+            &old_15d_iso,
+            &recent_5d_iso,
+            5,
+            Some(&old_15d_exp_iso),
+        );
+        assert_eq!(old_temp, hit_bumped);
     }
 }
