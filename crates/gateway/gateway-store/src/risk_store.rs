@@ -5994,5 +5994,14 @@ mod tests {
             effective_prior_violations_with_decay(Some(&perm_ban), now_ms, Some(14)),
             (6, false)
         );
+
+        // BanState equality ignores last_seen_at updates from record_ban_hit so lift_ban_row still matches
+        let hit_bumped = refusal_lift::BanState::for_test_with_first_seen(
+            &old_15d_iso,
+            &recent_5d_iso,
+            5,
+            Some(&old_15d_exp_iso),
+        );
+        assert_eq!(old_temp, hit_bumped);
     }
 }

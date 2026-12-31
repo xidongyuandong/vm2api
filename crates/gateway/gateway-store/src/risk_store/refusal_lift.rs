@@ -13,7 +13,7 @@ use tokio::sync::OwnedMutexGuard;
 
 const MAX_REQUESTS: usize = 4096;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub(super) struct BanState {
     first_seen_at: String,
     pub(super) last_seen_at: String,
@@ -23,6 +23,20 @@ pub(super) struct BanState {
     session_id: Option<String>,
     pub(super) violations: i32,
     expires_at: Option<String>,
+}
+
+/// Compare ban ownership/escalation fields only; `last_seen_at` is bumped by
+/// `record_ban_hit` and must not invalidate `BanJournal` lift matching.
+impl PartialEq for BanState {
+    fn eq(&self, other: &Self) -> bool {
+        self.first_seen_at == other.first_seen_at
+            && self.source_request_id == other.source_request_id
+            && self.fingerprint == other.fingerprint
+            && self.reason == other.reason
+            && self.session_id == other.session_id
+            && self.violations == other.violations
+            && self.expires_at == other.expires_at
+    }
 }
 
 impl BanState {
@@ -39,8 +53,18 @@ impl BanState {
 
     #[cfg(test)]
     pub(super) fn for_test(last_seen_at: &str, violations: i32, expires_at: Option<&str>) -> Self {
+        Self::for_test_with_first_seen(last_seen_at, last_seen_at, violations, expires_at)
+    }
+
+    #[cfg(test)]
+    pub(super) fn for_test_with_first_seen(
+        first_seen_at: &str,
+        last_seen_at: &str,
+        violations: i32,
+        expires_at: Option<&str>,
+    ) -> Self {
         Self {
-            first_seen_at: last_seen_at.to_string(),
+            first_seen_at: first_seen_at.to_string(),
             last_seen_at: last_seen_at.to_string(),
             source_request_id: None,
             fingerprint: None,
