@@ -5,7 +5,7 @@
 mod client;
 
 use axum::body::Body;
-use axum::extract::{Extension, Path as PathParam};
+use axum::extract::{Extension, Path as PathParam, State};
 use axum::response::Response;
 use axum::routing::{MethodRouter, get, post};
 use bytes::Bytes;
@@ -19,6 +19,7 @@ use tokio::sync::Semaphore;
 use vm2_panel::acl::{AclDecision, PanelRole};
 use vm2_panel::auth::{AuthContext, AuthKind};
 use vm2_panel::body::read_json_body;
+use vm2_panel::config::Env;
 use vm2_panel::ext::PanelExtension;
 use vm2_panel::handlers::RequestMeta;
 use vm2_panel::response::json as json_response;
@@ -31,6 +32,9 @@ const ACTION: &str = "/api/panel/device-recovery";
 const PAGE: &str = "/api/panel/device-recovery/view";
 const GRAPH: &str = "/api/panel/device-recovery/kb-graph";
 const VENDOR: &str = "/api/panel/device-recovery/kb-graph/vendor/:file";
+
+/// Answered here, not by the service: renews the cookie that opens the pages.
+const OPEN: &str = "open";
 
 const MAX_BODY: usize = 4096;
 const PAGE_TIMEOUT: Duration = Duration::from_secs(10);
@@ -115,6 +119,22 @@ fn refuse(status: StatusCode, message: &str) -> Response {
     json_response(status, &json!({ "error": message }))
 }
 
+/// The server renews a session while it is in use, but the login cookie keeps its first expiry. The
+/// console goes on with its stored token, while opening a page, which only sends the cookie, fails.
+/// The caller has just proved it holds this token, so it gets the same token back as a cookie.
+fn renew_cookie(auth: &AuthContext, meta: &RequestMeta, env: &Env) -> Response {
+    use vm2_panel::security::{panel_cookie_secure, panel_session_cookie};
+    let secure = panel_cookie_secure(&meta.headers, meta.encrypted, env);
+    let Ok(cookie) = HeaderValue::from_str(&panel_session_cookie(&auth.token, secure)) else {
+        return vm2_panel::response::internal_error();
+    };
+    let mut response = json_response(StatusCode::OK, &json!({ "ok": true }));
+    let headers = response.headers_mut();
+    headers.insert(header::SET_COOKIE, cookie);
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
 #[async_trait::async_trait]
 impl PanelExtension for RecoveryExtension {
     fn authorize(&self, _method: &str, path: &str, role: PanelRole) -> Option<AclDecision> {
@@ -148,10 +168,11 @@ impl PanelExtension for RecoveryExtension {
                 Method::Post,
                 ACTION,
                 post(
-                    move |Extension(auth): Extension<AuthContext>,
+                    move |State(state): State<PanelState>,
+                          Extension(auth): Extension<AuthContext>,
                           Extension(meta): Extension<RequestMeta>,
                           body: Body| async move {
-                        action.action(&auth, &meta, body).await
+                        action.action(&auth, &meta, &state.config.env, body).await
                     },
                 ),
             ),
@@ -234,7 +255,13 @@ impl Service {
         self.page(&format!("/page/kb-graph/vendor/{file}")).await
     }
 
-    async fn action(&self, auth: &AuthContext, meta: &RequestMeta, body: Body) -> Response {
+    async fn action(
+        &self,
+        auth: &AuthContext,
+        meta: &RequestMeta,
+        env: &Env,
+        body: Body,
+    ) -> Response {
         let role = auth.identity().role;
         // Only a signed-in console session, sent explicitly. A cookie alone is not enough here, and
         // API keys never reach tenant recovery data.
@@ -258,6 +285,9 @@ impl Service {
             Ok(value) if value.is_object() => value,
             _ => return refuse(StatusCode::BAD_REQUEST, "请求格式无效。"),
         };
+        if request["action"] == OPEN {
+            return renew_cookie(auth, meta, env);
+        }
         let unlock = request["action"] == "confirm";
         let envelope = json!({
             "identity": {

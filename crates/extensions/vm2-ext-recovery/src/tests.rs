@@ -87,7 +87,7 @@ const BEARER: (&str, &str) = ("authorization", "Bearer kin-panel-secret");
 
 async fn act(ext: &RecoveryExtension, auth: &AuthContext, body: &'static str) -> Response {
     ext.service
-        .action(auth, &meta(&[BEARER]), Body::from(body))
+        .action(auth, &meta(&[BEARER]), &Env::default(), Body::from(body))
         .await
 }
 
@@ -158,7 +158,10 @@ async fn keys_cookies_foreign_sites_and_other_roles_never_reach_the_service() {
         (&user, &foreign),
         (&user, &cookie_only),
     ] {
-        let response = ext.service.action(auth, meta, list()).await;
+        let response = ext
+            .service
+            .action(auth, meta, &Env::default(), list())
+            .await;
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
     }
     for bad in ["{", "[]", "null"] {
@@ -168,7 +171,10 @@ async fn keys_cookies_foreign_sites_and_other_roles_never_reach_the_service() {
         );
     }
     let large = Body::from(format!(r#"{{"action":"{}"}}"#, "x".repeat(MAX_BODY)));
-    let response = ext.service.action(&user, &meta(&[BEARER]), large).await;
+    let response = ext
+        .service
+        .action(&user, &meta(&[BEARER]), &Env::default(), large)
+        .await;
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     assert!(seen.lock().unwrap().is_empty());
 }
@@ -286,4 +292,35 @@ fn recovery_requests_do_not_flush_panel_caches() {
     let plan = vm2_panel::mutation::mutation_plan("POST", ACTION).unwrap();
     assert!(plan.is_none());
     assert!(!vm2_panel::mutation::should_sync_scheduler("POST", ACTION));
+}
+
+/// A console session outlives the login cookie, and the pages can only be opened with the cookie.
+#[tokio::test]
+async fn open_renews_the_page_cookie_without_calling_the_service() {
+    let (path, seen) = service(StatusCode::OK);
+    let (ext, _) = extension(Some(path));
+    let https = meta(&[BEARER, ("x-forwarded-proto", "https")]);
+    let open = || Body::from(r#"{"action":"open"}"#);
+    for role in ["admin", "user"] {
+        let auth = session(role);
+        let reply = ext
+            .service
+            .action(&auth, &https, &Env::default(), open())
+            .await;
+        assert_eq!(reply.status(), StatusCode::OK);
+        assert_eq!(reply.headers()["cache-control"], "no-store");
+        let cookie = reply.headers()["set-cookie"].to_str().unwrap();
+        assert!(cookie.starts_with("kin_panel_token=kin-panel-secret; "));
+        for part in ["HttpOnly", "SameSite=Lax", "Secure"] {
+            assert!(cookie.contains(part), "{cookie}");
+        }
+    }
+    // A cookie alone cannot renew itself.
+    let reply = ext
+        .service
+        .action(&session("user"), &meta(&[]), &Env::default(), open())
+        .await;
+    assert_eq!(reply.status(), StatusCode::FORBIDDEN);
+    assert!(!reply.headers().contains_key("set-cookie"));
+    assert!(seen.lock().unwrap().is_empty());
 }
