@@ -2691,7 +2691,13 @@ impl FailoverRunner {
             eff_cfg,
         } = input;
 
-        let (redaction_enabled, native_redactor) = build_redactor_from_routing(&routing_snap.raw);
+        let (raw_redaction_enabled, native_redactor) =
+            build_redactor_from_routing(&routing_snap.raw);
+        let redaction_enabled = raw_redaction_enabled
+            && native_redactor.should_apply_to(
+                model_family == ModelFamily::Claude,
+                Some(ctx.api_key.id.as_str()),
+            );
         let gemini_waf_cfg = GeminiWafConfig::from_routing_json(&routing_snap.raw);
         let official_cc_passthrough_enabled = routing_snap
             .raw
