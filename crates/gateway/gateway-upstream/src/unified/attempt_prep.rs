@@ -1356,20 +1356,33 @@ impl FailoverRunner {
             state: Arc::new(state),
         });
 
-        // CRAG can echo retained history. Never let an old numbered token resolve
-        // against this attempt's secrets. Other channels own their replay policy.
-        let scoped_redactor = (slot_ctx.redaction_enabled
-            && matches!(
-                target_channel,
-                TargetChannel::CcNativeCrag
-                    | TargetChannel::CcNativeShm
-                    | TargetChannel::GeminiCrag
-            ))
-        .then(|| {
-            native_redactor
-                .clone()
-                .with_request_nonce(uuid::Uuid::new_v4().as_u128())
-        });
+        // CRAG/SHM can echo retained history, and SemanticBijective relies on deterministic
+        // session-scoped aliases to prevent cross-turn placeholder drift and preserve prompt
+        // cache prefixes. Fall back to a per-attempt nonce on CRAG/SHM when no session seed exists.
+        let crag_or_shm = matches!(
+            target_channel,
+            TargetChannel::CcNativeCrag | TargetChannel::CcNativeShm | TargetChannel::GeminiCrag
+        );
+        let is_semantic = native_redactor.placeholder_style()
+            == gateway_sanitize::redactor::PlaceholderStyle::SemanticBijective;
+        let scoped_redactor = if slot_ctx.redaction_enabled && (crag_or_shm || is_semantic) {
+            if let Some(seed) = home_path_seed_id {
+                Some(native_redactor.clone().with_session_seed(format!(
+                    "{home_path_key_scope}:{}:{}:{seed}",
+                    slot_ctx.slot_id, slot_ctx.reset_generation
+                )))
+            } else if crag_or_shm {
+                Some(
+                    native_redactor
+                        .clone()
+                        .with_request_nonce(uuid::Uuid::new_v4().as_u128()),
+                )
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         let native_redactor = scoped_redactor.as_ref().unwrap_or(native_redactor);
         if let Err(red_err) = native_redactor.sanitize(&mut draft, slot_ctx) {
             let err = CanonicalStreamError {

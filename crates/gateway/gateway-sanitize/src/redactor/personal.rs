@@ -88,6 +88,7 @@ pub(super) fn collect_panel_personal_matches(
                     start: value.start(),
                     end: value.end(),
                     label: detector.kind.to_ascii_uppercase(),
+                    semantic_alias: None,
                 });
             }
         }

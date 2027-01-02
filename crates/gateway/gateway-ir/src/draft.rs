@@ -1037,6 +1037,39 @@ impl AttemptIdMap {
             .any(|k| k.len() > tail.len() && k.starts_with(tail))
     }
 
+    /// Finds the earliest trailing byte offset in `text` that starts an incomplete redaction
+    /// placeholder prefix, without splitting strictly inside an already-complete leftmost-longest
+    /// placeholder match (e.g., when key `ci_vault_put` ends with `t` and key `tokref_*` starts
+    /// with `t`).
+    pub fn find_trailing_incomplete_redaction_prefix_start(&self, text: &str) -> Option<usize> {
+        let max_hold = self.max_redaction_hold_bytes();
+        if text.is_empty() || max_hold == 0 {
+            return None;
+        }
+        let min_scan = text.len().saturating_sub(max_hold.saturating_add(1));
+        let mut scan_start = min_scan;
+        while scan_start < text.len() && !text.is_char_boundary(scan_start) {
+            scan_start += 1;
+        }
+        let table = self.get_or_compile_redaction_ac();
+        let mut complete_spans: Vec<(usize, usize)> = Vec::new();
+        for m in table.ac.find_iter(text) {
+            if m.end() > scan_start {
+                complete_spans.push((m.start(), m.end()));
+            }
+        }
+        for (rel, _) in text[scan_start..].char_indices() {
+            let pos = scan_start + rel;
+            if complete_spans.iter().any(|&(s, e)| s < pos && pos < e) {
+                continue;
+            }
+            if self.is_incomplete_redaction_prefix(&text[pos..]) {
+                return Some(pos);
+            }
+        }
+        None
+    }
+
     /// Maximum byte length of any recorded slot-side `virtual_path`, `tool_dir`, `git_sha`, or
     /// `brand_alias` token.
     pub fn max_slot_token_hold_bytes(&self) -> usize {
